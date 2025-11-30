@@ -123,6 +123,43 @@ python check_surface_uniformity.py
 - For **flat objects**: Uses standard threshold (2mm)
 - Displays shape information in the UI
 
+### 5. `fsm_length_demo.py`
+
+**Description**: Finite State Machine (FSM) demo that measures object length progressively. When the object reaches 28cm, the signal is cut, then it waits for the object to return to the initial position before repeating the cycle. Ideal for demonstrating automated measurement workflows.
+
+**Usage**:
+```bash
+python fsm_length_demo.py
+```
+
+**Features**:
+- **FSM States**:
+  - **IDLE**: Waiting for object detection
+  - **CALIBRATING**: Establishing initial/zero position (1 second)
+  - **MEASURING**: Progressive measurement with "GO" signal active
+  - **THRESHOLD_REACHED**: 28cm threshold reached, "CUT" signal activated
+  - **RETURNING**: Waiting for object to return to initial position
+- Real-time state visualization with color-coded state display
+- Progress bar showing measurement progress to threshold
+- Automatic cycle counting
+- Signal indicators (GO/CUT/RETURN/OFF)
+- Smoothed measurements using median filtering
+- Press 'q' to quit, 's' to save screenshot
+
+**Configuration**:
+- `threshold_cm`: Length threshold to trigger state change (default: 28.0 cm)
+- `calibration_threshold_cm`: Threshold for considering position as "initial" (default: 2.0 cm)
+- `lower_object_hsv` / `upper_object_hsv`: HSV color thresholds for object detection
+- `min_contour_area`: Minimum contour area for valid object detection
+
+**FSM Operation**:
+1. Place object in view → FSM enters CALIBRATING state
+2. Initial position is established → FSM enters MEASURING state (Signal: GO)
+3. Move object to increase length progressively
+4. When length ≥ 28cm → FSM enters THRESHOLD_REACHED state (Signal: CUT)
+5. Return object to initial position (≤ 2cm) → FSM restarts cycle (Signal: GO)
+6. Cycle repeats indefinitely
+
 ## Common Controls
 
 All scripts share common keyboard controls:
@@ -170,6 +207,7 @@ ee149_project/
 ├── measure_wooden_object_length.py    # Length measurement
 ├── measure_object_thickness.py        # Thickness measurement
 ├── check_surface_uniformity.py        # Surface uniformity checker
+├── fsm_length_demo.py                 # FSM-based progressive measurement demo
 ├── rsenv/                             # Virtual environment
 │   ├── bin/
 │   └── lib/
