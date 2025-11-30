@@ -35,13 +35,15 @@ source rsenv/bin/activate
 
 ## Scripts
 
+All measurement scripts are located in the `demos/` directory.
+
 ### 1. `measure_distance.py`
 
 **Description**: Real-time depth viewer that displays color and depth images with distance measurements. Click on the depth image to see the distance at that point.
 
 **Usage**:
 ```bash
-python measure_distance.py
+python demos/measure_distance.py
 ```
 
 **Features**:
@@ -51,13 +53,13 @@ python measure_distance.py
 - Displays depth statistics (min, max, average)
 - Press 'q' to quit, 's' to save screenshot
 
-### 2. `measure_wooden_object_length.py`
+### 2. `measure_object_length.py`
 
-**Description**: Measures the length of an object (originally designed for wooden objects) from one end to another using color segmentation and depth information.
+**Description**: Measures the length of an object from one end to another using color segmentation and depth information. Works with any object that has a distinct color from the background.
 
 **Usage**:
 ```bash
-python measure_wooden_object_length.py
+python demos/measure_object_length.py
 ```
 
 **Features**:
@@ -79,7 +81,7 @@ python measure_wooden_object_length.py
 
 **Usage**:
 ```bash
-python measure_object_thickness.py
+python demos/measure_object_thickness.py
 ```
 
 **Features**:
@@ -101,7 +103,7 @@ python measure_object_thickness.py
 
 **Usage**:
 ```bash
-python check_surface_uniformity.py
+python demos/check_surface_uniformity.py
 ```
 
 **Features**:
@@ -129,7 +131,7 @@ python check_surface_uniformity.py
 
 **Usage**:
 ```bash
-python fsm_length_demo.py
+python demos/fsm_length_demo.py
 ```
 
 **Features**:
@@ -202,16 +204,21 @@ The scripts use frame alignment to ensure color and depth frames are synchronize
 
 ```
 ee149_project/
-├── README.md                          # This file
-├── measure_distance.py                # Basic depth viewer
-├── measure_wooden_object_length.py    # Length measurement
-├── measure_object_thickness.py        # Thickness measurement
-├── check_surface_uniformity.py        # Surface uniformity checker
-├── fsm_length_demo.py                 # FSM-based progressive measurement demo
-├── rsenv/                             # Virtual environment
-│   ├── bin/
-│   └── lib/
-└── requirements.txt                   # Python dependencies (if needed)
+├── README.md                          # Project documentation
+├── requirements.txt                   # Python dependencies
+├── demos/                             # Measurement demonstration scripts
+│   ├── measure_distance.py            # Basic depth viewer
+│   ├── measure_object_length.py       # Object length measurement
+│   ├── measure_object_thickness.py    # Object thickness measurement
+│   ├── check_surface_uniformity.py    # Surface uniformity checker
+│   └── fsm_length_demo.py             # FSM-based progressive measurement demo
+├── docs/                              # Additional documentation
+│   └── FSM_DEMO_GUIDE.md              # FSM demo guide
+├── assets/                            # Images and screenshots
+│   └── sample_screenshot.png          # Sample output screenshot
+└── rsenv/                             # Virtual environment (not in git)
+    ├── bin/
+    └── lib/
 ```
 
 ## License
