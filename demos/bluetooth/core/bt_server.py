@@ -143,12 +143,17 @@ class BTServer:
                 msg_type = message.get('type')
                 
                 if msg_type == 'signal':
-                    signal = message.get('signal')
-                    print(f"[BT Server] Received signal: {signal}")
+                    signal_str = message.get('signal')
+                    signal = FSMSignal.from_string(signal_str)
                     
-                    # Call callback if registered
-                    if self.on_signal_callback:
-                        self.on_signal_callback(signal)
+                    if signal:
+                        print(f"[BT Server] Received signal: {signal.value}")
+                        
+                        # Call callback if registered
+                        if self.on_signal_callback:
+                            self.on_signal_callback(signal)
+                    else:
+                        print(f"[BT Server] Invalid signal received: {signal_str}")
                     
                     # Send acknowledgment
                     ack = {'type': 'ack', 'signal': signal}
@@ -250,12 +255,12 @@ class BTServer:
             print(f"[BT Server] Sent signal: {signal}")
         return success
     
-    def set_signal_callback(self, callback: Callable[[str], None]):
+    def set_signal_callback(self, callback: Callable[[FSMSignal], None]):
         """
         Set callback for received signals.
         
         Args:
-            callback: Function to call when signal received
+            callback: Function to call when FSMSignal received
         """
         self.on_signal_callback = callback
     

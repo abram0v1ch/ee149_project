@@ -2,7 +2,7 @@
 """
 Bluetooth Client for Mac - FSM Control
 Runs on the Mac and communicates with VM BT server.
-Sends control signals (START, CUT_TO_RETURN) and receives status signals (THRESHOLD_REACHED).
+Handles FSMSignal enum-based communication.
 """
 
 import socket
@@ -11,6 +11,12 @@ import json
 import time
 from typing import Optional, Callable
 import hashlib
+import sys
+import os
+
+# Add parent directory to path for imports
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from core.fsm_signals import FSMSignal
 
 
 class BTClient:
@@ -130,13 +136,18 @@ class BTClient:
                 msg_type = message.get('type')
                 
                 if msg_type == 'signal':
-                    signal = message.get('signal')
+                    signal_str = message.get('signal')
+                    signal = FSMSignal.from_string(signal_str)
                     timestamp = message.get('timestamp', time.time())
-                    print(f"[BT Client] Received signal: {signal}")
                     
-                    # Call callback if registered
-                    if self.on_signal_callback:
-                        self.on_signal_callback(signal)
+                    if signal:
+                        print(f"[BT Client] Received signal: {signal.value}")
+                        
+                        # Call callback if registered
+                        if self.on_signal_callback:
+                            self.on_signal_callback(signal)
+                    else:
+                        print(f"[BT Client] Invalid signal received: {signal_str}")
                 
                 elif msg_type == 'ack':
                     signal = message.get('signal')
@@ -211,12 +222,12 @@ class BTClient:
             print(f"[BT Client] Receive error: {e}")
             return None
     
-    def send_signal(self, signal: str) -> bool:
+    def send_signal(self, signal: FSMSignal) -> bool:
         """
         Send a signal to the server.
         
         Args:
-            signal: Signal to send (e.g., 'START', 'CUT_TO_RETURN')
+            signal: FSMSignal to send
             
         Returns:
             True if sent successfully
@@ -227,13 +238,13 @@ class BTClient:
         
         message = {
             'type': 'signal',
-            'signal': signal,
+            'signal': signal.value,  # Convert enum to string
             'timestamp': time.time()
         }
         
         success = self._send_message(message)
         if success:
-            print(f"[BT Client] Sent signal: {signal}")
+            print(f"[BT Client] Sent signal: {signal.value}")
         return success
     
     def ping(self) -> bool:
@@ -249,12 +260,12 @@ class BTClient:
         message = {'type': 'ping'}
         return self._send_message(message)
     
-    def set_signal_callback(self, callback: Callable[[str], None]):
+    def set_signal_callback(self, callback: Callable[[FSMSignal], None]):
         """
         Set callback for received signals.
         
         Args:
-            callback: Function to call when signal received
+            callback: Function to call when FSMSignal received
         """
         self.on_signal_callback = callback
     

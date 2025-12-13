@@ -11,7 +11,7 @@ Note the IP address (e.g., `192.168.1.100`)
 
 ### Step 2: Start Server on VM
 ```bash
-cd /home/ee149/ee149_project/demos
+cd /home/ee149/ee149_project/demos/bluetooth
 python3 fsm_bt_integrated.py
 ```
 - When prompted "Enable Bluetooth control? (y/n):" type `y`
@@ -20,7 +20,7 @@ python3 fsm_bt_integrated.py
 ### Step 3: Copy Client to Mac
 On your Mac:
 ```bash
-scp ee149@<VM_IP>:/home/ee149/ee149_project/demos/bt_client.py ~/bt_client.py
+scp ee149@<VM_IP>:/home/ee149/ee149_project/demos/bluetooth/bt_client.py ~/bt_client.py
 ```
 
 ### Step 4: Connect from Mac

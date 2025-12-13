@@ -46,7 +46,7 @@ If you must use NAT networking:
 
 #### Install Dependencies
 ```bash
-cd /home/ee149/ee149_project/demos
+cd /home/ee149/ee149_project/demos/bluetooth
 # Already have pyrealsense2, opencv, numpy installed
 ```
 
@@ -78,7 +78,7 @@ Transfer `bt_client.py` to your Mac:
 
 ```bash
 # On Mac, use scp to copy from VM
-scp ee149@<VM_IP>:/home/ee149/ee149_project/demos/bt_client.py ~/bt_client.py
+scp ee149@<VM_IP>:/home/ee149/ee149_project/demos/bluetooth/bt_client.py ~/bt_client.py
 ```
 
 Or copy the file manually.

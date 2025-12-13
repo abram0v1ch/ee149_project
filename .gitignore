@@ -1,2 +1,3 @@
-demos/__pycache__/
-
+__pycache__/
+demos/bluetooth/__pycache__/
+demos/bluetooth/arduino_examples/__pycache__/
