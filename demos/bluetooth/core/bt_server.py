@@ -11,6 +11,7 @@ import json
 import time
 from typing import Optional, Callable
 import hashlib
+from core.fsm_signals import FSMSignal
 
 
 class BTServer:
@@ -175,7 +176,7 @@ class BTServer:
                         print(f"[BT Server] Invalid signal received: {signal_str}")
                     
                     # Send acknowledgment
-                    ack = {'type': 'ack', 'signal': signal}
+                    ack = {'type': 'ack', 'signal': signal.value}
                     self._send_message(ack)
                 
                 elif msg_type == 'ping':
