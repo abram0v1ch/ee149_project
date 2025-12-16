@@ -5,8 +5,12 @@ Tests the BT server-client connection without requiring the camera.
 """
 
 import sys
+import os
 import time
-from bt_server import BTServer
+
+# Add parent directory to path for imports
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from core.bt_server import BTServer
 
 
 def test_server():

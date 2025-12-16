@@ -11,7 +11,15 @@ import json
 import time
 from typing import Optional, Callable
 import hashlib
-from core.fsm_signals import FSMSignal
+
+# Handle imports for both direct execution and module import
+try:
+    from .fsm_signals import FSMSignal
+except ImportError:
+    import sys
+    import os
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from core.fsm_signals import FSMSignal
 
 
 class BTServer:
