@@ -110,23 +110,42 @@ class BTServer:
                 'device_id': self.device_id,
                 'device_hash': self.device_hash
             }
-            self._send_message(challenge)
+            print(f"[BT Server] Sending challenge: device_id={self.device_id}, hash={self.device_hash}")
+            if not self._send_message(challenge):
+                print(f"[BT Server] Failed to send challenge")
+                return False
             
             # Wait for response
             self.client_socket.settimeout(5.0)
+            print(f"[BT Server] Waiting for verification response...")
             response = self._receive_message()
             
-            if response and response.get('type') == 'verify' and response.get('device_hash') == self.device_hash:
+            if not response:
+                print(f"[BT Server] No response received from client")
+                return False
+            
+            print(f"[BT Server] Received response: {response}")
+            response_type = response.get('type')
+            response_hash = response.get('device_hash')
+            
+            if response_type == 'verify' and response_hash == self.device_hash:
                 # Send confirmation
                 confirm = {'type': 'confirmed', 'status': 'verified'}
                 self._send_message(confirm)
                 self.client_socket.settimeout(None)
+                print(f"[BT Server] Verification successful!")
                 return True
+            else:
+                print(f"[BT Server] Verification failed: type={response_type}, hash_match={response_hash == self.device_hash}")
+                return False
             
+        except socket.timeout:
+            print(f"[BT Server] Verification timeout - client did not respond in time")
             return False
-            
         except Exception as e:
             print(f"[BT Server] Verification error: {e}")
+            import traceback
+            traceback.print_exc()
             return False
     
     def _handle_client(self):

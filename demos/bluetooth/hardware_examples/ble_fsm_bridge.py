@@ -245,6 +245,8 @@ async def scan_for_esp32():
 
 async def main():
     """Main entry point."""
+    global ESP32_ADDRESS
+    
     print("="*70)
     print("BLE-FSM BRIDGE")
     print("="*70)
@@ -270,7 +272,6 @@ async def main():
             if use_found == 'y':
                 esp32_address = found
                 # Update global
-                global ESP32_ADDRESS
                 ESP32_ADDRESS = esp32_address
     
     print(f"\n[Setup] Using ESP32 address: {esp32_address}")

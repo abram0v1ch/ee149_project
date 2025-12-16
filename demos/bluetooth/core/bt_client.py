@@ -47,6 +47,14 @@ class BTClient:
         Returns:
             True if connected successfully
         """
+        # Close any existing socket
+        if self.socket:
+            try:
+                self.socket.close()
+            except:
+                pass
+            self.socket = None
+        
         try:
             print(f"[BT Client] Connecting to {host}:{port}...")
             
@@ -60,6 +68,7 @@ class BTClient:
             if not self._verify_server():
                 print(f"[BT Client] Device verification failed!")
                 self.socket.close()
+                self.socket = None
                 return False
             
             print(f"[BT Client] Device verified! Connection established.")
@@ -74,10 +83,35 @@ class BTClient:
             return True
             
         except socket.timeout:
-            print(f"[BT Client] Connection timeout")
+            print(f"[BT Client] Connection timeout after {timeout}s")
+            if self.socket:
+                try:
+                    self.socket.close()
+                except:
+                    pass
+                self.socket = None
+            return False
+        except socket.error as e:
+            errno = e.errno if hasattr(e, 'errno') else None
+            print(f"[BT Client] Connection failed: {e}")
+            if errno == 65:  # No route to host
+                print(f"[BT Client] Hint: Check firewall on VM: sudo ufw allow 8888/tcp")
+                print(f"[BT Client] Hint: Verify server is running and listening on {host}:{port}")
+            if self.socket:
+                try:
+                    self.socket.close()
+                except:
+                    pass
+                self.socket = None
             return False
         except Exception as e:
             print(f"[BT Client] Connection failed: {e}")
+            if self.socket:
+                try:
+                    self.socket.close()
+                except:
+                    pass
+                self.socket = None
             return False
     
     def _verify_server(self) -> bool:
@@ -88,10 +122,18 @@ class BTClient:
             True if device verified
         """
         try:
+            print(f"[BT Client] Waiting for challenge from server...")
             # Receive challenge
             challenge = self._receive_message()
             
-            if not challenge or challenge.get('type') != 'challenge':
+            if not challenge:
+                print(f"[BT Client] No challenge received from server")
+                return False
+            
+            print(f"[BT Client] Received challenge: {challenge}")
+            
+            if challenge.get('type') != 'challenge':
+                print(f"[BT Client] Invalid challenge type: {challenge.get('type')}")
                 return False
             
             device_id = challenge.get('device_id')
@@ -108,18 +150,32 @@ class BTClient:
                 'type': 'verify',
                 'device_hash': device_hash
             }
-            self._send_message(response)
+            print(f"[BT Client] Sending verification response: {response}")
+            if not self._send_message(response):
+                print(f"[BT Client] Failed to send verification response")
+                return False
             
             # Wait for confirmation
+            print(f"[BT Client] Waiting for confirmation...")
             confirm = self._receive_message()
             
-            if confirm and confirm.get('type') == 'confirmed' and confirm.get('status') == 'verified':
-                return True
+            if not confirm:
+                print(f"[BT Client] No confirmation received")
+                return False
             
-            return False
+            print(f"[BT Client] Received confirmation: {confirm}")
+            
+            if confirm.get('type') == 'confirmed' and confirm.get('status') == 'verified':
+                print(f"[BT Client] Verification successful!")
+                return True
+            else:
+                print(f"[BT Client] Invalid confirmation: type={confirm.get('type')}, status={confirm.get('status')}")
+                return False
             
         except Exception as e:
             print(f"[BT Client] Verification error: {e}")
+            import traceback
+            traceback.print_exc()
             return False
     
     def _receive_loop(self):
