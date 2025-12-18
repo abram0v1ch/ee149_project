@@ -30,7 +30,7 @@ class MotionFSMDemo:
         Args:
             lower_object_hsv: Lower HSV bounds for object detection
             upper_object_hsv: Upper HSV bounds for object detection
-            threshold_cm: Length threshold for CV_STOP
+            threshold_cm: Target rod length (cm) at which we PAUSE motion
             min_contour_area: Minimum contour area
             bt_server: Optional BT server for remote control
         """
@@ -57,7 +57,7 @@ class MotionFSMDemo:
         Callback for FSM to send signals externally.
         
         Args:
-            signal: Signal to send (e.g., CV_STOP)
+            signal: Signal to send (expected: RESUME / PAUSE)
         """
         if self.bt_enabled and self.bt_server:
             self.bt_server.send_signal(signal)
@@ -324,7 +324,7 @@ def main():
             
             # Update FSM
             demo.update_length(length_cm)
-            demo.fsm.check_threshold()  # Check for CV_STOP
+            demo.fsm.check_threshold()  # Will emit PAUSE via BT when threshold reached
             
             # Draw
             result_image = demo.draw_visualization(color_image, contour, endpoint1, endpoint2)

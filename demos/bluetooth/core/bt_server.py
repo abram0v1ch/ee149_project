@@ -183,8 +183,10 @@ class BTServer:
                     else:
                         print(f"[BT Server] Invalid signal received: {signal_str}")
                     
-                    # Send acknowledgment
-                    ack = {'type': 'ack', 'signal': signal.value}
+                    # Send acknowledgment (echo back the original string so
+                    # clients that only know RESUME/PAUSE still work)
+                    ack_signal = signal.value if signal else signal_str
+                    ack = {'type': 'ack', 'signal': ack_signal}
                     self._send_message(ack)
                 
                 elif msg_type == 'ping':

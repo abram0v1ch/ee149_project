@@ -25,6 +25,8 @@ def print_commands():
     print("  'us_back'       - US_STOP_BACK (ultrasonic stop backward)")
     print("  'reset'         - RESET")
     print("  'estop'         - EMERGENCY_STOP")
+    print("  'resume'        - RESUME (from CV)")
+    print("  'pause'         - PAUSE  (from CV)")
     print("  'status'        - Show connection status")
     print("  'help'          - Show this help")
     print("  'quit'          - Disconnect and exit")
@@ -51,10 +53,12 @@ def main():
         print(f"\n{'='*60}")
         print_signal(signal, ">>> RECEIVED FROM VM: ")
         
-        if signal == FSMSignal.CV_STOP:
-            print("    Computer vision threshold reached!")
-            print("    FSM is now in STP_BACK state")
-            print("    Send 'back' to start return motion")
+        if signal == FSMSignal.PAUSE:
+            print("    CV: rod length threshold reached → PAUSE motion")
+            print("    FSM is now in STP_BACK state (ready to return)")
+            print("    Send 'back' to start return motion on the VM side")
+        elif signal == FSMSignal.RESUME:
+            print("    CV: RESUME signal received (motion may continue)")
         
         print("="*60 + "\n")
     
@@ -93,6 +97,9 @@ def main():
         
         'estop': FSMSignal.EMERGENCY_STOP,
         'emergency': FSMSignal.EMERGENCY_STOP,
+        # CV-style control (optional manual testing)
+        'resume': FSMSignal.RESUME,
+        'pause': FSMSignal.PAUSE,
     }
     
     try:

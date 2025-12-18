@@ -19,11 +19,13 @@ class FSMSignal(Enum):
     5. US_STOP_BACK:   Ultrasonic → FSM (Stop backward, ready for next cycle)
     """
     
-    # Incoming signals (from BT/external controller)
+    # Incoming signals (from BT/external controller / CV FSM)
     START_FORWARD = "START_FORWARD"   # Start forward movement/measurement
     START_BACK = "START_BACK"         # Start backward movement
     US_STOP_FOR = "US_STOP_FOR"       # Ultrasonic stop forward (fallback)
     US_STOP_BACK = "US_STOP_BACK"     # Ultrasonic stop backward (at start)
+    RESUME = "RESUME"                 # Resume motion (from CV FSM)
+    PAUSE = "PAUSE"                   # Pause/hold motion (from CV FSM)
     
     # Outgoing signals (from FSM to external)
     CV_STOP = "CV_STOP"               # Computer vision threshold reached
@@ -75,6 +77,8 @@ SIGNAL_COLORS = {
     FSMSignal.START_BACK: '\033[94m',     # Blue
     FSMSignal.US_STOP_FOR: '\033[93m',    # Yellow
     FSMSignal.US_STOP_BACK: '\033[96m',   # Cyan
+    FSMSignal.RESUME: '\033[92m',         # Green
+    FSMSignal.PAUSE: '\033[93m',          # Yellow
     FSMSignal.CV_STOP: '\033[91m',        # Red
     FSMSignal.RESET: '\033[95m',          # Magenta
     FSMSignal.EMERGENCY_STOP: '\033[91m\033[1m',  # Bold Red

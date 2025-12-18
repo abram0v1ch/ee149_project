@@ -1,12 +1,30 @@
 #!/usr/bin/env python3
 """
 Motion Control FSM
-Implements forward-backward motion control with ultrasonic and CV stopping.
+
+This FSM is used to control the linear stage while **measuring the length
+of the thin rod** mounted on the carriage (see demo setup):
+
+- The rod starts flush with the white reference plate.
+- The carriage moves forward so more of the rod enters the camera field of view.
+- A separate CV/depth pipeline estimates the **visible rod length in cm**
+  (from the white plate to the rod tip, which may be covered in wood).
+- That measured length is fed into this FSM via ``update_length()``.
+- When the measured length reaches a configurable threshold, the FSM
+  triggers a PAUSE signal (for the external controller) and transitions
+  to the backward/return phase.
+
+The actual image/depth processing to make the rod color‑invariant is handled
+outside of this file; this module just consumes the resulting length estimate.
 """
 
 import time
 from typing import Optional, Callable
 from .fsm_signals import FSMState, FSMSignal, print_signal, print_state, COLOR_RESET
+
+
+# Default target length of the rod (in cm) from the white reference plate
+DEFAULT_ROD_LENGTH_CM: float = 28.0
 
 
 class MotionFSM:
@@ -32,14 +50,15 @@ class MotionFSM:
     """
     
     def __init__(self, 
-                 threshold_cm: float = 28.0,
+                 threshold_cm: float = DEFAULT_ROD_LENGTH_CM,
                  signal_callback: Optional[Callable[[FSMSignal], None]] = None):
         """
         Initialize Motion FSM.
         
         Args:
-            threshold_cm: Length threshold to trigger CV_STOP
-            signal_callback: Callback for outgoing signals (e.g., CV_STOP)
+            threshold_cm: Target rod length in cm at which we trigger PAUSE
+                          (distance from the white reference plate to the tip).
+            signal_callback: Callback for outgoing signals (e.g., PAUSE/RESUME)
         """
         self.state = FSMState.STP_FOR
         self.threshold_cm = threshold_cm
@@ -100,7 +119,7 @@ class MotionFSM:
                 signal_handled = True
                 print("[FSM] → Reset to initial state")
             
-            # Note: CV_STOP is triggered internally by check_threshold()
+            # Note: PAUSE is triggered internally by check_threshold()
                 
         elif self.state == FSMState.STP_BACK:
             # Stopped, waiting for START_BACK
@@ -162,25 +181,25 @@ class MotionFSM:
     
     def check_threshold(self) -> bool:
         """
-        Check if threshold reached and trigger CV_STOP if needed.
+        Check if threshold reached and trigger PAUSE if needed.
         Only active during FOR state.
         
         Returns:
-            True if threshold reached and CV_STOP sent
+            True if threshold reached and PAUSE sent
         """
         if self.state == FSMState.FOR:
             if self.current_length_cm >= self.threshold_cm:
                 print(f"\n{'='*60}")
                 print(f"[FSM] 🎯 THRESHOLD REACHED: {self.current_length_cm:.2f} cm >= {self.threshold_cm:.2f} cm")
                 
-                # Transition to STP_BACK
+                # Transition to STP_BACK (stop forward motion)
                 self.state = FSMState.STP_BACK
                 self.state_entry_time = time.time()
                 
-                # Send CV_STOP signal
+                # Send PAUSE signal to external controller (e.g., ESP32)
                 if self.signal_callback:
-                    print_signal(FSMSignal.CV_STOP, "[FSM] Sending signal: ")
-                    self.signal_callback(FSMSignal.CV_STOP)
+                    print_signal(FSMSignal.PAUSE, "[FSM] Sending signal: ")
+                    self.signal_callback(FSMSignal.PAUSE)
                 
                 print_state(self.state, "[FSM] New state: ")
                 print(f"{'='*60}\n")
@@ -237,7 +256,7 @@ class MotionFSM:
          ▲                          └──────────────┘            
          │                                  │                    
          │                                  │ US_STOP_FOR or     
-         │                                  │ CV_STOP (≥28cm)    
+         │                                  │ PAUSE (≥target length)    
          │                                  ▼                    
          │                          ┌──────────────┐  START_BACK
          │                          │  STP_BACK    │ ─────────► 
@@ -254,7 +273,7 @@ class MotionFSM:
 Signals:
   → START_FORWARD : Start forward motion
   → US_STOP_FOR   : Ultrasonic stop (emergency)
-  → CV_STOP       : Vision threshold reached (→external)
+  → PAUSE         : Vision threshold reached (sent outward)
   → START_BACK    : Start return motion
   → US_STOP_BACK  : Back at start position
 """
