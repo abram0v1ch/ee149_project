@@ -260,12 +260,12 @@ class BTServer:
             print(f"[BT Server] Receive error: {e}")
             return None
     
-    def send_signal(self, signal: str) -> bool:
+    def send_signal(self, signal) -> bool:
         """
         Send a signal to the connected client.
         
         Args:
-            signal: Signal to send (e.g., 'THRESHOLD_REACHED')
+            signal: Signal to send (FSMSignal enum or string)
             
         Returns:
             True if sent successfully
@@ -274,15 +274,18 @@ class BTServer:
             print(f"[BT Server] Cannot send signal - not connected")
             return False
         
+        # Convert FSMSignal enum to string if needed
+        signal_str = signal.value if isinstance(signal, FSMSignal) else signal
+        
         message = {
             'type': 'signal',
-            'signal': signal,
+            'signal': signal_str,
             'timestamp': time.time()
         }
         
         success = self._send_message(message)
         if success:
-            print(f"[BT Server] Sent signal: {signal}")
+            print(f"[BT Server] Sent signal: {signal_str}")
         return success
     
     def set_signal_callback(self, callback: Callable[[FSMSignal], None]):
