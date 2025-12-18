@@ -197,6 +197,68 @@ class MotionFSMDemo:
             return self.find_endpoints(object_contour)
         
         return base_point, tip_point
+
+    def find_rod_from_barrier(self, color_image, barrier_contour):
+        """
+        Detect the rod length purely geometrically relative to the barrier,
+        without relying on rod color.
+
+        Strategy (camera view assumption: rod emerges roughly horizontally
+        from the barrier):
+          1. Find the inner (object-facing) vertical edge of the barrier
+             (right-most x of the barrier contour).
+          2. Take a horizontal band centered on the barrier's vertical center.
+          3. Run edge detection in this band and look for the farthest edge
+             pixel away from the barrier edge.
+          4. Measure from the barrier edge to that farthest edge pixel.
+        """
+        if barrier_contour is None:
+            return None, None
+
+        gray = cv2.cvtColor(color_image, cv2.COLOR_BGR2GRAY)
+
+        # Barrier geometry
+        barrier_points = barrier_contour.reshape(-1, 2)
+        barrier_x = int(np.max(barrier_points[:, 0]))
+        barrier_y_min = int(np.min(barrier_points[:, 1]))
+        barrier_y_max = int(np.max(barrier_points[:, 1]))
+        barrier_y_center = (barrier_y_min + barrier_y_max) // 2
+
+        h, w = gray.shape
+
+        # Define a narrow horizontal band around the barrier center where the rod lives
+        band_half_height = 20
+        y1 = max(0, barrier_y_center - band_half_height)
+        y2 = min(h - 1, barrier_y_center + band_half_height)
+
+        x_start = min(max(barrier_x + 1, 0), w - 1)
+        if x_start >= w:
+            return None, None
+
+        roi = gray[y1 : y2, x_start:w]
+        if roi.size == 0:
+            return None, None
+
+        # Edge detection in the band
+        edges = cv2.Canny(roi, 50, 150)
+        coords = np.column_stack(np.where(edges > 0))
+        if coords.size == 0:
+            # No clear rod edges detected
+            return None, None
+
+        # Choose the edge pixel farthest from the barrier (max column index)
+        max_col_idx = np.argmax(coords[:, 1])
+        tip_col = int(coords[max_col_idx, 1])
+        tip_row = int(coords[max_col_idx, 0])
+
+        tip_x = x_start + tip_col
+        tip_y = y1 + tip_row
+
+        # Base point: on the barrier edge at the same y as the detected tip
+        base_x = barrier_x
+        base_y = tip_y
+
+        return (base_x, base_y), (tip_x, tip_y)
     
     def measure_length_real(self, endpoint1, endpoint2, depth_frame, contour=None):
         """Calculate real-world length in meters."""
@@ -243,13 +305,15 @@ class MotionFSMDemo:
         result = image.copy()
         font = cv2.FONT_HERSHEY_SIMPLEX
         
-        # Draw contour and endpoints
+        # Draw contour
         if contour is not None:
             cv2.drawContours(result, [contour], -1, (0, 255, 0), 2)
-            if endpoint1 and endpoint2:
-                cv2.circle(result, endpoint1, 10, (255, 0, 0), -1)
-                cv2.circle(result, endpoint2, 10, (255, 0, 0), -1)
-                cv2.line(result, endpoint1, endpoint2, (0, 0, 255), 3)
+
+        # Draw endpoints / measurement line (even if we don't have a contour)
+        if endpoint1 and endpoint2:
+            cv2.circle(result, endpoint1, 10, (255, 0, 0), -1)
+            cv2.circle(result, endpoint2, 10, (255, 0, 0), -1)
+            cv2.line(result, endpoint1, endpoint2, (0, 0, 255), 3)
         
         # Draw status panel
         panel_height = 280
@@ -402,22 +466,33 @@ def main():
             
             color_image = np.asanyarray(original_color_frame.get_data())
             
-            # Segment object and barrier
-            mask, contour = demo.segment_object(color_image)
+            # Segment object (for visualization only) and barrier
+            mask, object_contour = demo.segment_object(color_image)
             _, barrier_contour = demo.segment_barrier(color_image)
             
-            # Measure
+            # Measure rod length (from barrier face to rod tip), independent of rod color
             endpoint1, endpoint2, length_cm = None, None, None
-            if contour is not None:
+
+            contour_for_depth = None  # we may pass an object contour for depth averaging
+
+            if barrier_contour is not None:
+                # Primary: rod detection based on edges relative to barrier
+                endpoint1, endpoint2 = demo.find_rod_from_barrier(color_image, barrier_contour)
+            
+            # Fallbacks if rod detection failed
+            if (endpoint1 is None or endpoint2 is None) and object_contour is not None:
                 if barrier_contour is not None:
-                    # Measure strictly from barrier face to free tip
+                    # Use barrier-relative endpoints on the colored object as before
                     endpoint1, endpoint2 = demo.find_barrier_relative_endpoints(
-                        contour, barrier_contour
+                        object_contour, barrier_contour
                     )
                 else:
-                    # Fallback: full object extent
-                    endpoint1, endpoint2 = demo.find_endpoints(contour)
-                length_m = demo.measure_length_real(endpoint1, endpoint2, depth_frame, contour)
+                    # Last resort: full object extent
+                    endpoint1, endpoint2 = demo.find_endpoints(object_contour)
+                contour_for_depth = object_contour
+
+            if endpoint1 is not None and endpoint2 is not None:
+                length_m = demo.measure_length_real(endpoint1, endpoint2, depth_frame, contour_for_depth)
                 if length_m is not None:
                     length_cm = length_m * 100
             
@@ -426,7 +501,7 @@ def main():
             demo.fsm.check_threshold()  # Will emit PAUSE via BT when threshold reached
             
             # Draw
-            result_image = demo.draw_visualization(color_image, contour, endpoint1, endpoint2)
+            result_image = demo.draw_visualization(color_image, object_contour, endpoint1, endpoint2)
             
             # Display
             cv2.imshow('Motion FSM Demo', result_image)
