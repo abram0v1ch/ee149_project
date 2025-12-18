@@ -125,6 +125,9 @@ class BLEFSMBridge:
         # Use provided address, fall back to global default
         self.esp32_address = esp32_address or ESP32_ADDRESS
 
+        # Queue for messages to send to ESP32 (bridge between sync and async)
+        self.esp32_tx_queue = asyncio.Queue()
+
         # Legacy button mapping: ESP32 strings → FSMSignal
         self.button_map = {
             'BTN1': FSMSignal.START_FORWARD,
@@ -170,9 +173,10 @@ class BLEFSMBridge:
 
         if esp32_cmd:
             print(f"[Bridge] Sending to ESP32: {esp32_cmd}")
-            # Queue the command to be sent to ESP32
+            # Queue the command to be sent to ESP32 (thread-safe)
             if self.ble_connected and self.ble_client:
-                asyncio.create_task(self._send_to_esp32(esp32_cmd))
+                # Put message in queue - this is thread-safe with asyncio.Queue
+                self.esp32_tx_queue.put_nowait(esp32_cmd)
 
         # Special handling / debug logs
         if signal == FSMSignal.PAUSE:
@@ -277,50 +281,78 @@ class BLEFSMBridge:
         else:
             print("\n[Bridge] ⚠️  Not connected to VM")
 
-    async def run(self):
-        """Main run loop with auto-reconnect."""
+    async def _process_tx_queue(self):
+        """Process messages to send to ESP32 from the queue."""
         while True:
             try:
-                print(f"\n[Bridge] Connecting to ESP32 at {self.esp32_address}...")
-
-                async with BleakClient(self.esp32_address) as client:
-                    self.ble_client = client
-                    self.ble_connected = True
-
-                    print("[Bridge] ✓ Connected to ESP32 via BLE")
-
-                    # Enable notifications
-                    await client.start_notify(NUS_TX_UUID, self._on_ble_notify)
-                    print("[Bridge] ✓ BLE notifications enabled")
-
-                    print("\n" + "=" * 60)
-                    print("BRIDGE ACTIVE")
-                    print("=" * 60)
-                    print("ESP32 ←BLE→ Mac ←TCP→ VM FSM")
-                    print("=" * 60)
-                    print("\nPress Ctrl+C to quit\n")
-
-                    # Keep connection alive
-                    while client.is_connected:
-                        await asyncio.sleep(1)
-
-            except KeyboardInterrupt:
-                print("\n[Bridge] Shutting down...")
-                break
-
+                # Wait for message in queue
+                message = await self.esp32_tx_queue.get()
+                
+                # Send to ESP32
+                await self._send_to_esp32(message)
+                
+                # Mark task as done
+                self.esp32_tx_queue.task_done()
+                
             except Exception as e:
-                print(f"[Bridge] Disconnected / error: {e}")
-                self.ble_connected = False
-                self.ble_client = None
+                print(f"[Bridge] Error processing TX queue: {e}")
 
-                print(f"[Bridge] Reconnecting in {RECONNECT_DELAY} seconds...")
-                await asyncio.sleep(RECONNECT_DELAY)
+    async def run(self):
+        """Main run loop with auto-reconnect."""
+        # Start the TX queue processor as a background task
+        tx_task = asyncio.create_task(self._process_tx_queue())
+        
+        try:
+            while True:
+                try:
+                    print(f"\n[Bridge] Connecting to ESP32 at {self.esp32_address}...")
 
-        # Cleanup
-        if self.vm_connected:
-            self.vm_client.disconnect()
+                    async with BleakClient(self.esp32_address) as client:
+                        self.ble_client = client
+                        self.ble_connected = True
 
-        print("[Bridge] Goodbye!")
+                        print("[Bridge] ✓ Connected to ESP32 via BLE")
+
+                        # Enable notifications
+                        await client.start_notify(NUS_TX_UUID, self._on_ble_notify)
+                        print("[Bridge] ✓ BLE notifications enabled")
+
+                        print("\n" + "=" * 60)
+                        print("BRIDGE ACTIVE")
+                        print("=" * 60)
+                        print("ESP32 ←BLE→ Mac ←TCP→ VM FSM")
+                        print("=" * 60)
+                        print("\nPress Ctrl+C to quit\n")
+
+                        # Keep connection alive
+                        while client.is_connected:
+                            await asyncio.sleep(1)
+
+                except KeyboardInterrupt:
+                    print("\n[Bridge] Shutting down...")
+                    break
+
+                except Exception as e:
+                    print(f"[Bridge] Disconnected / error: {e}")
+                    self.ble_connected = False
+                    self.ble_client = None
+
+                    print(f"[Bridge] Reconnecting in {RECONNECT_DELAY} seconds...")
+                    await asyncio.sleep(RECONNECT_DELAY)
+
+        finally:
+            # Cancel TX task
+            tx_task.cancel()
+            try:
+                await tx_task
+            except asyncio.CancelledError:
+                pass
+            
+            # Cleanup
+            if self.vm_connected:
+                self.vm_client.disconnect()
+
+            print("[Bridge] Goodbye!")
 
 
 async def scan_for_esp32():

@@ -149,21 +149,25 @@ class MotionFSM:
             # Rear ultrasonic stop means "we're back/home" regardless of
             # what the CV/measurement FSM currently thinks.
             if self.state == FSMState.BACK:
-                # Normal completion of a backward motion cycle
-                self.cycle_count += 1
-                print(f"[FSM] ✓ Cycle {self.cycle_count} complete - Returning to STP_FOR")
+                # Normal completion of backward motion - return to idle
+                print(f"[FSM] ✓ Returned to home position - Returning to STP_FOR")
             else:
                 # Safety/override path: we unexpectedly hit the back sensor
                 # from some other state (e.g., still in FOR). Force idle.
                 print(f"[FSM] ⚠️  US_STOP_BACK received in state {self.state} → forcing STP_FOR")
             self.state = FSMState.STP_FOR
             signal_handled = True
-            print_state(self.state, "[FSM] New state (global US_STOP_BACK): ")
         
         # Update state entry time if changed
         if old_state != self.state:
             self.state_entry_time = time.time()
             self.state_history.append((time.time(), old_state, signal, self.state))
+            
+            # Increment cycle count when forward cycle completes (transition to STP_BACK)
+            if old_state == FSMState.FOR and self.state == FSMState.STP_BACK:
+                self.cycle_count += 1
+                print(f"[FSM] ✓ Forward cycle {self.cycle_count} complete")
+            
             print_state(self.state, "[FSM] New state: ")
         
         if not signal_handled:
