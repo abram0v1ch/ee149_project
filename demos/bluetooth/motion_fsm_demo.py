@@ -515,33 +515,30 @@ def main():
             
             color_image = np.asanyarray(original_color_frame.get_data())
             
-            # Segment object (for visualization only) and barrier
+            # Segment wooden tip (colored object) and barrier
             mask, object_contour = demo.segment_object(color_image)
             _, barrier_contour = demo.segment_barrier(color_image)
             
-            # Measure rod length (from barrier face to rod tip), independent of rod color
+            # Measure distance from white barrier edge to wooden tip
             endpoint1, endpoint2, length_cm = None, None, None
+            contour_for_depth = None
 
-            contour_for_depth = None  # we may pass an object contour for depth averaging
-
-            if barrier_contour is not None:
-                # Primary: rod detection based on edges relative to barrier
-                endpoint1, endpoint2 = demo.find_rod_from_barrier(color_image, barrier_contour)
-            
-            # Fallbacks if rod detection failed
-            if (endpoint1 is None or endpoint2 is None) and object_contour is not None:
+            if object_contour is not None:
                 if barrier_contour is not None:
-                    # Use barrier-relative endpoints on the colored object as before
+                    # Base: closest point on the wooden object to the barrier edge
+                    # Tip: farthest wooden point from the barrier edge
                     endpoint1, endpoint2 = demo.find_barrier_relative_endpoints(
                         object_contour, barrier_contour
                     )
                 else:
-                    # Last resort: full object extent
+                    # Fallback: full wooden object extent
                     endpoint1, endpoint2 = demo.find_endpoints(object_contour)
                 contour_for_depth = object_contour
 
             if endpoint1 is not None and endpoint2 is not None:
-                length_m = demo.measure_length_real(endpoint1, endpoint2, depth_frame, contour_for_depth)
+                length_m = demo.measure_length_real(
+                    endpoint1, endpoint2, depth_frame, contour_for_depth
+                )
                 if length_m is not None:
                     length_cm = length_m * 100
             
