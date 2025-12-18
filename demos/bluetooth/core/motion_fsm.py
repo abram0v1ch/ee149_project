@@ -151,9 +151,15 @@ class MotionFSM:
             if self.state == FSMState.BACK:
                 # Normal completion of backward motion - return to idle
                 print(f"[FSM] ✓ Returned to home position - Returning to STP_FOR")
+            elif self.state == FSMState.FOR:
+                # Back sensor hit during forward motion - this means a forward cycle completed
+                # (the carriage reached the back position)
+                self.cycle_count += 1
+                print(f"[FSM] ✓ Forward cycle {self.cycle_count} complete (reached back sensor)")
+                print(f"[FSM] ⚠️  US_STOP_BACK received in state FOR → returning to STP_FOR")
             else:
                 # Safety/override path: we unexpectedly hit the back sensor
-                # from some other state (e.g., still in FOR). Force idle.
+                # from some other state. Force idle.
                 print(f"[FSM] ⚠️  US_STOP_BACK received in state {self.state} → forcing STP_FOR")
             self.state = FSMState.STP_FOR
             signal_handled = True
