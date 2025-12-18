@@ -217,7 +217,8 @@ class MotionFSMDemo:
 
         gray = cv2.cvtColor(color_image, cv2.COLOR_BGR2GRAY)
 
-        # Barrier geometry
+        # Barrier geometry (we assume the rod exits roughly horizontally
+        # from the right side of this plate, *below* the top wiring harness).
         barrier_points = barrier_contour.reshape(-1, 2)
         barrier_x = int(np.max(barrier_points[:, 0]))
         barrier_y_min = int(np.min(barrier_points[:, 1]))
@@ -226,33 +227,81 @@ class MotionFSMDemo:
 
         h, w = gray.shape
 
-        # Define a narrow horizontal band around the barrier center where the rod lives
-        band_half_height = 20
-        y1 = max(0, barrier_y_center - band_half_height)
-        y2 = min(h - 1, barrier_y_center + band_half_height)
+        # We only search in a band slightly *below* the barrier centre to
+        # avoid the top wires and focus on the rod that comes out of the hole.
+        band_height = 40
+        vertical_offset_down = 20
+        y1 = max(0, barrier_y_center + vertical_offset_down)
+        y2 = min(h - 1, y1 + band_height)
 
         x_start = min(max(barrier_x + 1, 0), w - 1)
         if x_start >= w:
             return None, None
 
-        roi = gray[y1 : y2, x_start:w]
+        roi = gray[y1:y2, x_start:w]
         if roi.size == 0:
             return None, None
 
         # Edge detection in the band
         edges = cv2.Canny(roi, 50, 150)
-        coords = np.column_stack(np.where(edges > 0))
-        if coords.size == 0:
-            # No clear rod edges detected
-            return None, None
 
-        # Choose the edge pixel farthest from the barrier (max column index)
-        max_col_idx = np.argmax(coords[:, 1])
-        tip_col = int(coords[max_col_idx, 1])
-        tip_row = int(coords[max_col_idx, 0])
+        # First, try to find a near-horizontal line using Hough transform
+        lines = cv2.HoughLinesP(
+            edges,
+            rho=1,
+            theta=np.pi / 180,
+            threshold=30,
+            minLineLength=40,
+            maxLineGap=10,
+        )
 
-        tip_x = x_start + tip_col
-        tip_y = y1 + tip_row
+        candidate_tip = None
+
+        if lines is not None:
+            max_dx = 0
+            for line in lines:
+                x1_l, y1_l, x2_l, y2_l = line[0]
+                # Convert to global coordinates
+                gx1 = x_start + x1_l
+                gy1 = y1 + y1_l
+                gx2 = x_start + x2_l
+                gy2 = y1 + y2_l
+
+                # Keep only near-horizontal segments
+                if abs(gy2 - gy1) > 20:
+                    continue
+
+                # Ensure segment starts near the barrier and extends outward
+                dx1 = gx1 - barrier_x
+                dx2 = gx2 - barrier_x
+                if dx1 < 0 and dx2 < 0:
+                    continue
+
+                # Take the endpoint farthest from the barrier on this segment
+                if dx1 >= dx2:
+                    far_x, far_y = gx1, gy1
+                    dx_far = dx1
+                else:
+                    far_x, far_y = gx2, gy2
+                    dx_far = dx2
+
+                if dx_far > max_dx:
+                    max_dx = dx_far
+                    candidate_tip = (far_x, far_y)
+
+        # If Hough failed, fall back to farthest Canny edge pixel
+        if candidate_tip is None:
+            coords = np.column_stack(np.where(edges > 0))
+            if coords.size == 0:
+                # No clear rod edges detected
+                return None, None
+
+            max_col_idx = np.argmax(coords[:, 1])
+            tip_col = int(coords[max_col_idx, 1])
+            tip_row = int(coords[max_col_idx, 0])
+            candidate_tip = (x_start + tip_col, y1 + tip_row)
+
+        tip_x, tip_y = candidate_tip
 
         # Base point: on the barrier edge at the same y as the detected tip
         base_x = barrier_x
