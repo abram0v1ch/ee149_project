@@ -34,8 +34,11 @@ from core.bt_client import BTClient
 
 # ===== CONFIG =====
 # Change these to match your ESP32
-ESP32_ADDRESS = "377D2673-A9D4-4C59-E9CD-33C4434D2D7D"
-ESP32_NAME = "FSM_Controller"  # Optional: used for scanning
+# If you leave ESP32_ADDRESS as an empty string, the bridge will
+# automatically scan for a device whose advertised name matches
+# ESP32_NAME (same behaviour as ble_uart_chat.py).
+ESP32_ADDRESS = "BE552378-D29A-A1FD-2956-F65C497468DA"  # e.g. "377D2673-A9D4-4C59-E9CD-33C4434D2D7D"
+ESP32_NAME = "ESP32_BLE_UnoRelay"  # Name used by your chat script
 
 # Nordic UART Service UUIDs
 NUS_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
@@ -104,7 +107,7 @@ def _normalize_state_token(raw: str):
 class BLEFSMBridge:
     """Bridge between ESP32 BLE and VM FSM."""
 
-    def __init__(self, vm_host: str, vm_port: int = 8888):
+    def __init__(self, vm_host: str, vm_port: int = 8888, esp32_address: str | None = None):
         """Initialize BLE-FSM bridge.
 
         Args:
@@ -116,8 +119,11 @@ class BLEFSMBridge:
         self.vm_client = BTClient()
         self.vm_connected = False
 
+        # BLE connection state
         self.ble_client = None
         self.ble_connected = False
+        # Use provided address, fall back to global default
+        self.esp32_address = esp32_address or ESP32_ADDRESS
 
         # Legacy button mapping: ESP32 strings → FSMSignal
         self.button_map = {
@@ -215,59 +221,69 @@ class BLEFSMBridge:
     def _on_ble_notify(self, sender: int, data: bytearray):
         """Handle BLE notifications from ESP32.
 
-        This function first tries to interpret messages of the form
-        "STATE:<TOKEN>", tolerating small typos in <TOKEN>, and mapping
-        them to FSMSignals. If that fails, it falls back to the legacy
-        button_map.
+        This mirrors the receive/parse logic in ``ble_uart_chat.on_notify``:
+          - Decode as ASCII, ignoring non-ASCII bytes.
+          - Fast-ignore packets with no "STATE:" substring.
+          - Extract the first token after "STATE:" and normalize it.
+          - Print the interpreted state exactly as ble_uart_chat does.
+          - Additionally, map normalized states to FSMSignals and forward to VM.
         """
-        try:
-            text = data.decode("utf-8", errors="replace").strip()
-        except Exception:
-            text = repr(data)
+        if not data:
+            return
 
+        # Decode as ASCII, ignoring bytes outside 0–127
+        text = data.decode("ascii", errors="ignore")
         if not text:
             return
 
-        print(f"\n[Bridge] BLE RX ← ESP32: {text}")
+        # Ignore packets that clearly do not contain a state token
+        if "STATE:" not in text:
+            return
 
-        signal = None
+        # Find the first 'STATE:' prefix
+        idx = text.find("STATE:")
+        if idx == -1:
+            return
 
-        # 1) Try STATE:... parsing (preferred for your ESP32 firmware)
-        if "STATE:" in text.upper():
-            upper = text.upper()
-            idx = upper.find("STATE:")
-            after = upper[idx + len("STATE:") :]
-            m = re.match(r"([A-Z_]+)", after)
-            if m:
-                raw_state = m.group(1)
-                norm = _normalize_state_token(raw_state)
-                if norm:
-                    print(f"[Bridge] Parsed BLE state → {norm}")
-                    signal = self._map_state_to_signal(norm)
+        # Take everything after 'STATE:' up to whitespace/newline
+        after = text[idx + len("STATE:") :]
+        m = re.match(r"([A-Z_]+)", after)
+        if not m:
+            return
 
-        # 2) Fallback: legacy button tokens
-        if signal is None:
-            signal = self.button_map.get(text.upper())
-
-        if signal:
-            print(f"[Bridge] Mapped to FSMSignal: {signal.value}")
-
-            # Send to VM
-            if self.vm_connected:
-                print(f"[Bridge] >>>> Sending to VM: {signal.value}")
-                self.vm_client.send_signal(signal)
-            else:
-                print("[Bridge] ⚠️  Not connected to VM")
+        raw_state = m.group(1)
+        norm = _normalize_state_token(raw_state)
+        if not norm:
+            # Fall back to the raw token if we can't confidently normalize
+            state = f"STATE:{raw_state}"
         else:
-            print(f"[Bridge] Unknown command from ESP32: {text}")
+            state = f"STATE:{norm}"
+
+        # Print exactly like ble_uart_chat
+        print(f"\r[ESP32]: {state}")
+        print("> ", end="", flush=True)
+
+        # Only forward to VM when we have a normalized, known state
+        if not norm:
+            return
+
+        signal = self._map_state_to_signal(norm)
+        if not signal:
+            return
+
+        if self.vm_connected:
+            print(f"\n[Bridge] >>>> Sending to VM: {signal.value}")
+            self.vm_client.send_signal(signal)
+        else:
+            print("\n[Bridge] ⚠️  Not connected to VM")
 
     async def run(self):
         """Main run loop with auto-reconnect."""
         while True:
             try:
-                print(f"\n[Bridge] Connecting to ESP32 at {ESP32_ADDRESS}...")
+                print(f"\n[Bridge] Connecting to ESP32 at {self.esp32_address}...")
 
-                async with BleakClient(ESP32_ADDRESS) as client:
+                async with BleakClient(self.esp32_address) as client:
                     self.ble_client = client
                     self.ble_connected = True
 
@@ -322,12 +338,20 @@ async def scan_for_esp32():
         name = device.name or "Unknown"
         print(f"  {i+1}. {name} ({device.address})")
 
-    # Look for FSM_Controller
+    # 1) Prefer exact name match (same as ble_uart_chat.py)
+    if ESP32_NAME:
+        for device in devices:
+            if device.name and device.name == ESP32_NAME:
+                print(f"\n[Scan] Found ESP32 by name: {device.name} ({device.address})")
+                return device.address
+
+    # 2) Fallback: look for devices with 'FSM' in the name
     for device in devices:
         if device.name and "FSM" in device.name.upper():
             print(f"\n[Scan] Found FSM device: {device.name} ({device.address})")
             return device.address
 
+    print("[Scan] No matching ESP32 device found")
     return None
 
 
@@ -359,14 +383,14 @@ async def main():
             use_found = input(f"Use found device {found}? (y/n): ").strip().lower()
             if use_found == 'y':
                 esp32_address = found
-                # Update global
+                # Update global default for logs and future runs
                 ESP32_ADDRESS = esp32_address
 
     print(f"\n[Setup] Using ESP32 address: {esp32_address}")
     print(f"[Setup] VM address: {vm_host}:8888")
 
-    # Create bridge
-    bridge = BLEFSMBridge(vm_host, vm_port=8888)
+    # Create bridge, passing the resolved ESP32 BLE address
+    bridge = BLEFSMBridge(vm_host, vm_port=8888, esp32_address=esp32_address)
 
     # Connect to VM (blocking)
     if not bridge.connect_to_vm():

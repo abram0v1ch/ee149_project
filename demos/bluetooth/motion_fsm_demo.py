@@ -21,6 +21,8 @@ class MotionFSMDemo:
     def __init__(self,
                  lower_object_hsv=(10, 50, 50),
                  upper_object_hsv=(30, 255, 255),
+                 lower_barrier_hsv=(0, 0, 180),
+                 upper_barrier_hsv=(180, 60, 255),
                  threshold_cm=28.0,
                  min_contour_area=500,
                  bt_server=None):
@@ -30,12 +32,16 @@ class MotionFSMDemo:
         Args:
             lower_object_hsv: Lower HSV bounds for object detection
             upper_object_hsv: Upper HSV bounds for object detection
+            lower_barrier_hsv: Lower HSV bounds for white barrier detection
+            upper_barrier_hsv: Upper HSV bounds for white barrier detection
             threshold_cm: Target rod length (cm) at which we PAUSE motion
             min_contour_area: Minimum contour area
             bt_server: Optional BT server for remote control
         """
         self.lower_object_hsv = np.array(lower_object_hsv)
         self.upper_object_hsv = np.array(upper_object_hsv)
+        self.lower_barrier_hsv = np.array(lower_barrier_hsv)
+        self.upper_barrier_hsv = np.array(upper_barrier_hsv)
         self.min_contour_area = min_contour_area
         
         # Create FSM with callback for outgoing signals
@@ -85,6 +91,30 @@ class MotionFSMDemo:
         
         return mask, None
     
+    def segment_barrier(self, color_image):
+        """
+        Segment the white barrier (reference plate) from the image.
+        
+        Returns:
+            (mask, largest_contour) for the barrier.
+        """
+        hsv = cv2.cvtColor(color_image, cv2.COLOR_BGR2HSV)
+        
+        # White barrier: low saturation, high value
+        mask = cv2.inRange(hsv, self.lower_barrier_hsv, self.upper_barrier_hsv)
+        
+        # Clean up noise while preserving sharp edges
+        kernel = np.ones((3, 3), np.uint8)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel, iterations=1)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=1)
+        
+        contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        if not contours:
+            return mask, None
+        
+        largest_contour = max(contours, key=cv2.contourArea)
+        return mask, largest_contour
+    
     def find_endpoints(self, contour):
         """Find two endpoints of object."""
         epsilon = 0.005 * cv2.arcLength(contour, True)
@@ -106,6 +136,50 @@ class MotionFSMDemo:
         endpoint2 = tuple(points[best_p2_idx].astype(int))
         
         return endpoint1, endpoint2
+    
+    def find_barrier_relative_endpoints(self, object_contour, barrier_contour):
+        """
+        Find endpoints that measure distance from the barrier face to the free tip.
+        
+        Strategy:
+          1. Estimate the barrier's inner (object-facing) x-coordinate as the
+             right-most x of the barrier contour.
+          2. On the object contour, choose:
+               - base_point: closest point to that barrier x on the object side
+               - tip_point: farthest point from that barrier x.
+        """
+        # Barrier inner edge: right-most x of barrier contour (assumes object is to the right)
+        barrier_points = barrier_contour.reshape(-1, 2)
+        barrier_x = np.max(barrier_points[:, 0])
+        
+        # Use convex hull of object for robustness
+        hull = cv2.convexHull(object_contour)
+        obj_points = hull.reshape(-1, 2)
+        
+        base_point = None
+        tip_point = None
+        min_dx = None
+        max_dx = None
+        
+        for p in obj_points:
+            x, y = int(p[0]), int(p[1])
+            dx = x - barrier_x
+            # Only consider points on the object side of the barrier
+            if dx <= 0:
+                continue
+            
+            if (min_dx is None) or (dx < min_dx):
+                min_dx = dx
+                base_point = (x, y)
+            if (max_dx is None) or (dx > max_dx):
+                max_dx = dx
+                tip_point = (x, y)
+        
+        # Fallback: if something went wrong, use generic endpoints
+        if base_point is None or tip_point is None:
+            return self.find_endpoints(object_contour)
+        
+        return base_point, tip_point
     
     def measure_length_real(self, endpoint1, endpoint2, depth_frame, contour=None):
         """Calculate real-world length in meters."""
@@ -311,13 +385,21 @@ def main():
             
             color_image = np.asanyarray(original_color_frame.get_data())
             
-            # Segment object
+            # Segment object and barrier
             mask, contour = demo.segment_object(color_image)
+            _, barrier_contour = demo.segment_barrier(color_image)
             
             # Measure
             endpoint1, endpoint2, length_cm = None, None, None
             if contour is not None:
-                endpoint1, endpoint2 = demo.find_endpoints(contour)
+                if barrier_contour is not None:
+                    # Measure strictly from barrier face to free tip
+                    endpoint1, endpoint2 = demo.find_barrier_relative_endpoints(
+                        contour, barrier_contour
+                    )
+                else:
+                    # Fallback: full object extent
+                    endpoint1, endpoint2 = demo.find_endpoints(contour)
                 length_m = demo.measure_length_real(endpoint1, endpoint2, depth_frame, contour)
                 if length_m is not None:
                     length_cm = length_m * 100

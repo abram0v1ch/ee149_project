@@ -81,6 +81,10 @@ def on_notify(sender: int, data: bytearray):
     if not text:
         return
 
+    # Fast path: ignore packets that clearly don't contain a state
+    if "STATE:" not in text:
+        return
+
     # Find the first 'STATE:' prefix
     idx = text.find("STATE:")
     if idx == -1:

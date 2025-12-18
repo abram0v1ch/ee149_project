@@ -135,23 +135,30 @@ class MotionFSM:
                 
         elif self.state == FSMState.BACK:
             # Moving backward
-            if signal == FSMSignal.US_STOP_BACK:
-                # Reached start position
-                self.state = FSMState.STP_FOR
-                self.cycle_count += 1
-                signal_handled = True
-                print(f"[FSM] ✓ Cycle {self.cycle_count} complete - Ready for next cycle")
-            
-            elif signal == FSMSignal.RESET:
+            if signal == FSMSignal.RESET:
                 self.state = FSMState.STP_FOR
                 signal_handled = True
                 print("[FSM] → Reset to initial state")
         
-        # Handle emergency stop from any state
+        # Handle global signals from any state
         if signal == FSMSignal.EMERGENCY_STOP:
             self.state = FSMState.STP_FOR
             signal_handled = True
             print("[FSM] 🛑 EMERGENCY STOP - Returning to safe state")
+        elif signal == FSMSignal.US_STOP_BACK:
+            # Rear ultrasonic stop means "we're back/home" regardless of
+            # what the CV/measurement FSM currently thinks.
+            if self.state == FSMState.BACK:
+                # Normal completion of a backward motion cycle
+                self.cycle_count += 1
+                print(f"[FSM] ✓ Cycle {self.cycle_count} complete - Returning to STP_FOR")
+            else:
+                # Safety/override path: we unexpectedly hit the back sensor
+                # from some other state (e.g., still in FOR). Force idle.
+                print(f"[FSM] ⚠️  US_STOP_BACK received in state {self.state} → forcing STP_FOR")
+            self.state = FSMState.STP_FOR
+            signal_handled = True
+            print_state(self.state, "[FSM] New state (global US_STOP_BACK): ")
         
         # Update state entry time if changed
         if old_state != self.state:
