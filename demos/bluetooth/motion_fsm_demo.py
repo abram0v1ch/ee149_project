@@ -148,31 +148,48 @@ class MotionFSMDemo:
                - base_point: closest point to that barrier x on the object side
                - tip_point: farthest point from that barrier x.
         """
-        # Barrier inner edge: right-most x of barrier contour (assumes object is to the right)
+        # Barrier inner edge: right-most x of barrier contour.
+        # The protruding object may extend either to the LEFT or to the RIGHT
+        # of this edge depending on how the rig is mounted, so we auto-detect
+        # which side has more object points.
         barrier_points = barrier_contour.reshape(-1, 2)
         barrier_x = np.max(barrier_points[:, 0])
         
         # Use convex hull of object for robustness
         hull = cv2.convexHull(object_contour)
         obj_points = hull.reshape(-1, 2)
-        
-        base_point = None
-        tip_point = None
-        min_dx = None
-        max_dx = None
-        
+
+        # Split points by side relative to barrier edge
+        right_side = []  # x > barrier_x
+        left_side = []   # x < barrier_x
         for p in obj_points:
             x, y = int(p[0]), int(p[1])
             dx = x - barrier_x
-            # Only consider points on the object side of the barrier
-            if dx <= 0:
-                continue
-            
-            if (min_dx is None) or (dx < min_dx):
-                min_dx = dx
+            if dx > 0:
+                right_side.append((x, y, dx))
+            elif dx < 0:
+                left_side.append((x, y, -dx))  # store positive distance
+
+        # Choose the side with more points as the "object side"
+        if len(right_side) >= len(left_side) and len(right_side) > 0:
+            side_points = right_side
+        elif len(left_side) > 0:
+            side_points = left_side
+        else:
+            # No clear side: fall back to generic endpoints
+            return self.find_endpoints(object_contour)
+
+        base_point = None
+        tip_point = None
+        min_dist = None
+        max_dist = None
+
+        for x, y, d in side_points:
+            if (min_dist is None) or (d < min_dist):
+                min_dist = d
                 base_point = (x, y)
-            if (max_dx is None) or (dx > max_dx):
-                max_dx = dx
+            if (max_dist is None) or (d > max_dist):
+                max_dist = d
                 tip_point = (x, y)
         
         # Fallback: if something went wrong, use generic endpoints
