@@ -1,12 +1,36 @@
+#!/usr/bin/env python3
+"""BLE UART Chat Interface
+
+This module provides a bidirectional chat interface with ESP32/Arduino devices
+using Nordic UART Service (NUS) over Bluetooth Low Energy. It supports sending
+commands and receiving state information from the connected device.
+
+The module includes:
+- Fuzzy matching for corrupted state messages
+- Levenshtein distance algorithm for error correction
+- Known state token recognition (RUN_FWD, RUN_BWD, STOP_FWD, STOP_BWD)
+
+Usage:
+    python -m src.bluetooth.utils.ble_uart_chat
+
+Configuration:
+    Modify TARGET_NAME to match your ESP32 device name
+    Modify UUIDs if using custom NUS implementation
+
+Author: EE149 Project
+License: Apache 2.0
+"""
+
 import asyncio
 import re
 import sys
 from bleak import BleakScanner, BleakClient
+from typing import Optional
 
-# ===== CONFIG (Matches your ESP32 Code) =====
-TARGET_NAME  = "ESP32_BLE_UnoRelay"
-NUS_RX_UUID  = "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"  # Write (to ESP32)
-NUS_TX_UUID  = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"  # Notify (from ESP32)
+# ===== CONFIG (Matches ESP32 Code) =====
+TARGET_NAME = "ESP32_BLE_UnoRelay"
+NUS_RX_UUID = "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"  # Write (to ESP32)
+NUS_TX_UUID = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"  # Notify (from ESP32)
 # ============================================
 
 # Known ESP32 state tokens (after 'STATE:')
@@ -19,7 +43,19 @@ _KNOWN_STATES = [
 
 
 def _levenshtein(a: str, b: str) -> int:
-    """Small Levenshtein distance helper for fuzzy matching."""
+    """Calculate Levenshtein distance between two strings.
+    
+    The Levenshtein distance is the minimum number of single-character edits
+    (insertions, deletions, or substitutions) required to change one string
+    into another.
+    
+    Args:
+        a: First string
+        b: Second string
+        
+    Returns:
+        Minimum edit distance between the two strings
+    """
     if a == b:
         return 0
     if not a:
@@ -43,8 +79,15 @@ def _levenshtein(a: str, b: str) -> int:
     return prev[-1]
 
 
-def _normalize_state_token(raw: str):
-    """Try to correct minor typos after 'STATE:' to the closest known state."""
+def _normalize_state_token(raw: str) -> Optional[str]:
+    """Attempt to correct minor typos in state tokens using fuzzy matching.
+    
+    Args:
+        raw: Raw state token string from the device
+        
+    Returns:
+        Corrected state token if within distance threshold, None otherwise
+    """
     raw = raw.strip().upper()
     if not raw:
         return None
@@ -63,15 +106,19 @@ def _normalize_state_token(raw: str):
     return None
 
 
-def on_notify(sender: int, data: bytearray):
-    """Handles incoming messages from the Arduino/ESP32.
+def on_notify(sender: int, data: bytearray) -> None:
+    """Handle incoming notifications from the Arduino/ESP32.
 
-    We only care about ASCII state tokens like 'STATE:RUN_FWD'.
-    The ESP32 is also sending binary/noisy or slightly corrupted data, so we:
-      - Decode as ASCII (ignore non-ASCII)
-      - Find the first 'STATE:' occurrence
-      - Fuzzily match the following token to the closest known state
-      - Ignore everything else
+    This callback processes incoming data from the BLE device. It filters out
+    binary/noisy data and extracts ASCII state tokens. The function:
+    - Decodes as ASCII (ignoring non-ASCII bytes)
+    - Finds 'STATE:' prefixes
+    - Applies fuzzy matching to correct transmission errors
+    - Displays recognized states to the console
+    
+    Args:
+        sender: Characteristic handle that sent the notification
+        data: Byte array received from the device
     """
     if not data:
         return
@@ -90,8 +137,8 @@ def on_notify(sender: int, data: bytearray):
     if idx == -1:
         return
 
-    # Take everything after 'STATE:' up to whitespace/newline
-    after = text[idx + len("STATE:") :]
+    # Extract the state token after 'STATE:'
+    after = text[idx + len("STATE:"):]
     m = re.match(r"([A-Z_]+)", after)
     if not m:
         return
@@ -99,7 +146,7 @@ def on_notify(sender: int, data: bytearray):
     raw_state = m.group(1)
     norm = _normalize_state_token(raw_state)
     if not norm:
-        # Fall back to the raw token if we can't confidently normalize
+        # Fall back to raw token if we can't confidently normalize
         state = f"STATE:{raw_state}"
     else:
         state = f"STATE:{norm}"
@@ -108,8 +155,12 @@ def on_notify(sender: int, data: bytearray):
     print("> ", end="", flush=True)
 
 
-async def run_chat(client: BleakClient):
-    """Loop to read user input and send to ESP32"""
+async def run_chat(client: BleakClient) -> None:
+    """Run the interactive chat loop.
+    
+    Args:
+        client: Connected BleakClient instance
+    """
     print(f"\n[ble] Connected to {TARGET_NAME}")
     await client.start_notify(NUS_TX_UUID, on_notify)
     print("[ble] Notifications enabled. Ready for commands (1, 0, PAUSE, etc.)")
@@ -125,11 +176,12 @@ async def run_chat(client: BleakClient):
         msg = line.strip()
         if msg:
             # Send message to ESP32
-            # response=True ensures it waits for GATT layer ack
+            # response=True ensures it waits for GATT layer acknowledgment
             await client.write_gatt_char(NUS_RX_UUID, msg.encode(), response=True)
 
 
 async def main():
+    """Main entry point for BLE UART chat interface."""
     print(f"[ble] Scanning for {TARGET_NAME}...")
 
     # Auto-find device by name
@@ -138,7 +190,7 @@ async def main():
     )
 
     if not device:
-        print(f"[error] Could not find {TARGET_NAME}. Is it turned on?")
+        print(f"[error] Could not find '{TARGET_NAME}'. Is it powered on and advertising?")
         return
 
     print(f"[ble] Found device: {device.address}")
@@ -154,3 +206,4 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+

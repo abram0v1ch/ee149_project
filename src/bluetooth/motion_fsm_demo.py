@@ -13,8 +13,8 @@ import sys
 import argparse
 from scipy.ndimage import uniform_filter1d
 
-from core import MotionFSM, FSMSignal, FSMState, print_signal, print_state
-from core.bt_server import BTServer
+from .core import MotionFSM, FSMSignal, FSMState, print_signal, print_state
+from .core.bt_server import BTServer
 
 
 class MotionFSMDemo:

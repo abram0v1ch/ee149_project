@@ -1,235 +1,447 @@
-# EE149 Project - RealSense D435 Depth Camera Measurements
+# EE149 Project - RealSense D435 & Bluetooth Control System
 
-This project contains Python scripts for measuring objects using an Intel RealSense D435 depth camera. The scripts provide real-time measurement capabilities including length measurement, thickness measurement, and surface uniformity checking.
+<div align="center">
 
-## Hardware
+![Python](https://img.shields.io/badge/Python-3.8%2B-blue)
+![License](https://img.shields.io/badge/License-Apache%202.0-green)
+![RealSense](https://img.shields.io/badge/Intel-RealSense%20D435-00C7FD)
+![Status](https://img.shields.io/badge/Status-Active-success)
 
-- **Camera**: Intel RealSense D435
-- **Python**: 3.13
-- **Libraries**: pyrealsense2, OpenCV, NumPy
+**Advanced depth camera measurement and Bluetooth-controlled motion system**
 
-## Setup
+[Quick Start](docs/QUICKSTART.md) • [Documentation](docs/INDEX.md) • [Examples](examples/) • [Hardware Guide](docs/bluetooth/BT_HARDWARE_GUIDE.md)
 
-### 1. Create Virtual Environment
+</div>
+
+---
+
+## 📋 Overview
+
+This project combines **Intel RealSense D435** depth camera measurement capabilities with a **Bluetooth/BLE controlled FSM** for automated motion control. Designed for precision measurement, quality control, and automated manufacturing workflows.
+
+### Key Features
+
+✅ **Real-time Depth Measurement** - Interactive distance measurement with click-to-measure  
+✅ **Object Length & Thickness** - Automated measurement using color segmentation  
+✅ **Surface Quality Analysis** - Defect detection and uniformity checking  
+✅ **Coil Chip Detection** - Automated quality control for wooden coils  
+✅ **FSM Motion Control** - State-based automation with Bluetooth control  
+✅ **BLE Communication** - Nordic UART Service support for ESP32/Arduino  
+✅ **Hardware Integration** - Arduino and ESP32 examples included  
+✅ **Modular Architecture** - Clean separation of concerns, reusable components
+
+---
+
+## 🚀 Quick Start
+
+### Installation
 
 ```bash
+# Clone repository
 cd ee149_project
+
+# Create virtual environment
 python3 -m venv rsenv
-source rsenv/bin/activate
+source rsenv/bin/activate  # Windows: rsenv\Scripts\activate
+
+# Install dependencies
+pip install -r requirements.txt
 ```
 
-### 2. Install Dependencies
-
-The required libraries are already installed in the `rsenv` virtual environment:
-- `pyrealsense2` - Intel RealSense SDK Python bindings
-- `opencv-python` - Computer vision library
-- `numpy` - Numerical computing
-
-### 3. Activate Environment
-
-Before running any script, activate the virtual environment:
+### Run Your First Demo
 
 ```bash
-source rsenv/bin/activate
+# Real-time depth viewer
+python -m src.camera.measure_distance
+
+# Measure object length
+python -m src.camera.measure_object_length
+
+# FSM-based automated measurement
+python -m src.camera.fsm_length_demo
 ```
 
-## Scripts
+📖 **Full guide:** [Quick Start Documentation](docs/QUICKSTART.md)
 
-All measurement scripts are located in the `demos/` directory.
+---
 
-### 1. `measure_distance.py`
-
-**Description**: Real-time depth viewer that displays color and depth images with distance measurements. Click on the depth image to see the distance at that point.
-
-**Usage**:
-```bash
-python demos/measure_distance.py
-```
-
-**Features**:
-- Displays color and depth images in real-time
-- Shows center point distance
-- Click on depth image to measure distance at any point
-- Displays depth statistics (min, max, average)
-- Press 'q' to quit, 's' to save screenshot
-
-### 2. `measure_object_length.py`
-
-**Description**: Measures the length of an object from one end to another using color segmentation and depth information. Works with any object that has a distinct color from the background.
-
-**Usage**:
-```bash
-python demos/measure_object_length.py
-```
-
-**Features**:
-- Real-time object detection using color-based segmentation
-- Automatic endpoint detection (P1 and P2) at actual object bounds
-- Measures length in both pixels and real-world units (cm/m)
-- Displays bounding box and measurement visualization
-- Works on any object with distinct color from background
-- Press 'q' to quit, 's' to save screenshot
-
-**Configuration**:
-- Adjustable HSV color thresholds for object and background
-- Configurable minimum contour area
-- Temporal smoothing for stable measurements
-
-### 3. `measure_object_thickness.py`
-
-**Description**: Measures the thickness/height of an object above a background surface. Calculates the difference between background depth and object depth.
-
-**Usage**:
-```bash
-python demos/measure_object_thickness.py
-```
-
-**Features**:
-- Segments object from background
-- Measures average depth of background (excluding area near object edges)
-- Measures average depth of object
-- Calculates thickness = background_depth - object_depth
-- Displays measurements in mm and cm
-- Real-time visualization with segmentation mask
-- Press 'q' to quit, 's' to save screenshot
-
-**Configuration**:
-- Adjustable HSV color thresholds
-- Configurable background sampling margin
-
-### 4. `check_surface_uniformity.py`
-
-**Description**: Builds a depth map of an object and checks if the surface is uniform (same depth across the object). Useful for quality control to detect defects, bumps, or non-uniform surfaces.
-
-**Usage**:
-```bash
-python demos/check_surface_uniformity.py
-```
-
-**Features**:
-- Automatic object detection using depth-based segmentation (works on any object)
-- Depth map visualization with color-coded heatmap overlay
-- Calculates depth statistics (min, max, mean, std, range)
-- Detects object shape (circular, irregular) and accounts for expected depth variations
-- Uniformity check with configurable threshold (default: 2mm)
-- Real-time display with colorbar legend
-- Press 'q' to quit, 's' to save screenshot
-
-**Configuration**:
-- Uniformity threshold: 2mm by default (5x more lenient for circular objects)
-- Minimum contour area for object detection
-- Optional color-based segmentation for specific colored objects
-
-**Uniformity Detection**:
-- For **circular objects**: Uses more lenient threshold (10mm) since depth variation is expected
-- For **flat objects**: Uses standard threshold (2mm)
-- Displays shape information in the UI
-
-### 5. `fsm_length_demo.py`
-
-**Description**: Finite State Machine (FSM) demo that measures object length progressively. When the object reaches 28cm, the signal is cut, then it waits for the object to return to the initial position before repeating the cycle. Ideal for demonstrating automated measurement workflows.
-
-**Usage**:
-```bash
-python demos/fsm_length_demo.py
-```
-
-**Features**:
-- **FSM States**:
-  - **IDLE**: Waiting for object detection
-  - **CALIBRATING**: Establishing initial/zero position (1 second)
-  - **MEASURING**: Progressive measurement with "GO" signal active
-  - **THRESHOLD_REACHED**: 28cm threshold reached, "CUT" signal activated
-  - **RETURNING**: Waiting for object to return to initial position
-- Real-time state visualization with color-coded state display
-- Progress bar showing measurement progress to threshold
-- Automatic cycle counting
-- Signal indicators (GO/CUT/RETURN/OFF)
-- Smoothed measurements using median filtering
-- Press 'q' to quit, 's' to save screenshot
-
-**Configuration**:
-- `threshold_cm`: Length threshold to trigger state change (default: 28.0 cm)
-- `calibration_threshold_cm`: Threshold for considering position as "initial" (default: 2.0 cm)
-- `lower_object_hsv` / `upper_object_hsv`: HSV color thresholds for object detection
-- `min_contour_area`: Minimum contour area for valid object detection
-
-**FSM Operation**:
-1. Place object in view → FSM enters CALIBRATING state
-2. Initial position is established → FSM enters MEASURING state (Signal: GO)
-3. Move object to increase length progressively
-4. When length ≥ 28cm → FSM enters THRESHOLD_REACHED state (Signal: CUT)
-5. Return object to initial position (≤ 2cm) → FSM restarts cycle (Signal: GO)
-6. Cycle repeats indefinitely
-
-## Common Controls
-
-All scripts share common keyboard controls:
-- **'q'**: Quit the application
-- **'s'**: Save screenshot of current frame
-
-## Technical Details
-
-### Camera Configuration
-- **Resolution**: 640x480
-- **Frame Rate**: 30 FPS
-- **Depth Format**: Z16 (16-bit depth)
-- **Color Format**: BGR8
-
-### Frame Alignment
-The scripts use frame alignment to ensure color and depth frames are synchronized:
-- Color frames are aligned to depth frames (or vice versa) for accurate measurements
-- This ensures pixel coordinates match between color and depth images
-
-### Measurement Accuracy
-- Uses median depth for robustness against outliers
-- Averages depth over small regions to reduce noise
-- For flat objects, uses average depth of entire object for maximum accuracy
-
-## Troubleshooting
-
-### Camera Not Detected
-- Ensure the RealSense D435 is connected via USB
-- Check that the camera is recognized: `lsusb | grep Intel`
-
-### Display Issues
-- If you get Qt/X11 errors, ensure you have a display available
-- For headless systems, use X11 forwarding or a virtual display
-
-### Import Errors
-- Make sure the virtual environment is activated: `source rsenv/bin/activate`
-- Verify libraries are installed in the virtual environment
-
-## Project Structure
+## 📂 Project Structure
 
 ```
 ee149_project/
-├── README.md                          # Project documentation
-├── requirements.txt                   # Python dependencies
-├── demos/                             # Measurement demonstration scripts
-│   ├── measure_distance.py            # Basic depth viewer
-│   ├── measure_object_length.py       # Object length measurement
-│   ├── measure_object_thickness.py    # Object thickness measurement
-│   ├── check_surface_uniformity.py    # Surface uniformity checker
-│   └── fsm_length_demo.py             # FSM-based progressive measurement demo
-├── docs/                              # Additional documentation
-│   └── FSM_DEMO_GUIDE.md              # FSM demo guide
-├── assets/                            # Images and screenshots
-│   └── sample_screenshot.png          # Sample output screenshot
-└── rsenv/                             # Virtual environment (not in git)
-    ├── bin/
-    └── lib/
+├── src/                          # Source code
+│   ├── bluetooth/                # Bluetooth/BLE control system
+│   │   ├── core/                 # FSM, BT server/client, signal definitions
+│   │   ├── utils/                # BLE scanner, NUS finder, UART chat
+│   │   ├── motion_fsm_demo.py    # Main FSM demo with camera
+│   │   └── motion_client.py      # Control client for Mac
+│   └── camera/                   # RealSense D435 measurement tools
+│       ├── measure_distance.py         # Interactive depth viewer
+│       ├── measure_object_length.py    # Object length measurement
+│       ├── measure_object_thickness.py # Thickness measurement
+│       ├── check_surface_uniformity.py # Surface quality analysis
+│       ├── detect_coil_chips.py        # Coil defect detection
+│       └── fsm_length_demo.py          # FSM-based length demo
+├── hardware/                     # Hardware bridge scripts
+│   ├── bt_hardware_bridge.py     # Serial/keyboard bridge
+│   ├── bt_ble_bridge.py          # BLE bridge for ESP32
+│   └── ble_fsm_bridge.py         # FSM-specific BLE bridge
+├── examples/                     # Example code and sketches
+│   └── arduino/                  # Arduino/ESP32 sketches
+│       ├── arduino_hc05_fsm_controller.ino
+│       ├── esp32_ble_fsm_controller.ino
+│       └── esp32_nus_fsm.ino
+├── tests/                        # Test scripts
+│   └── test_bt_connection.py     # BT connectivity test
+├── docs/                         # Documentation
+│   ├── INDEX.md                  # Documentation index
+│   ├── QUICKSTART.md             # Quick start guide
+│   ├── bluetooth/                # Bluetooth system docs
+│   └── camera/                   # Camera measurement docs
+├── assets/                       # Images and resources
+├── requirements.txt              # Python dependencies
+├── .gitignore                    # Git ignore rules
+└── README.md                     # This file
 ```
 
-## License
+---
+
+## 🎯 Core Components
+
+### 1. 📹 Camera Measurement Tools
+
+| Tool | Purpose | Use Case |
+|------|---------|----------|
+| **measure_distance** | Interactive depth viewer | Quick distance checks, exploration |
+| **measure_object_length** | Object length measurement | Measuring rods, planks, objects |
+| **measure_object_thickness** | Height/thickness measurement | Quality control, stacking |
+| **check_surface_uniformity** | Surface defect detection | Quality assurance, flatness checks |
+| **detect_coil_chips** | Coil chip detection | Wooden coil inspection, defects |
+| **fsm_length_demo** | FSM-based automated measurement | Automated workflows, cutting control |
+
+### 2. 🔵 Bluetooth Control System
+
+**Architecture:** VM-to-Mac TCP Bridge
+- **Why:** RealSense camera runs on Linux VM, control from Mac laptop
+- **Solution:** TCP-based "Bluetooth" bridge (not actual BT, network-based)
+- **Port:** 8888 (configurable)
+- **Protocol:** JSON messages over TCP/IP
+
+**FSM States:**
+```
+STP_FOR → FOR → STP_BACK → BACK → (repeat)
+```
+
+**Control Signals:**
+- `START_FORWARD` - Begin forward motion
+- `START_BACK` - Begin return motion
+- `US_STOP_FOR` - Emergency stop forward (ultrasonic)
+- `US_STOP_BACK` - Stop backward at start position
+- `CV_STOP` - Computer vision threshold reached
+- `EMERGENCY_STOP` - Emergency stop all
+
+**Components:**
+- `motion_fsm.py` - Core finite state machine
+- `bt_server.py` - TCP server (runs on VM with camera)
+- `bt_client.py` - TCP client (runs on Mac for remote control)
+- `motion_fsm_demo.py` - Integrated demo with camera (VM side)
+- `motion_client.py` - Control interface (Mac side)
+
+**Note:** Despite the "BT" naming, this uses TCP/IP networking, not actual Bluetooth. The name is historical from the project's original Bluetooth-based design.
+
+### 3. 🔌 BLE Utilities
+
+- **ble_scanner** - Scan for nearby BLE devices
+- **ble_nus_finder** - Find Nordic UART Service devices (ESP32)
+- **ble_uart_chat** - Interactive chat with BLE UART devices
+
+### 4. 🔧 Hardware Integration
+
+- **Arduino/ESP32 examples** - Ready-to-use sketches
+- **Bridge scripts** - Interface between BT and hardware
+- **Serial communication** - HC-05, ESP32 BLE support
+
+---
+
+## 💡 Usage Examples
+
+### Camera Measurements
+
+#### Basic Distance Measurement
+```bash
+python -m src.camera.measure_distance
+# Click on image to measure distance at any point
+# Press 'q' to quit, 's' to save screenshot
+```
+
+#### Measure Object Length
+```bash
+python -m src.camera.measure_object_length
+# Place object on contrasting background
+# Press 't' to tune HSV color ranges
+# Measurements shown in cm/m
+```
+
+#### Surface Quality Check
+```bash
+python -m src.camera.check_surface_uniformity
+# Detects bumps, defects, non-uniformities
+# Threshold: ±2mm for flat objects, ±10mm for circular
+```
+
+### Bluetooth FSM Control
+
+**Setup:** The system uses a **TCP bridge** because:
+1. **RealSense camera** requires USB connection to Linux VM
+2. **Control** happens from Mac laptop (separate machine)
+3. **Solution:** TCP/IP network communication between machines
+4. **Not actual Bluetooth** - uses network sockets (historical naming)
+
+#### On VM (Server with Camera)
+```bash
+python -m src.bluetooth.motion_fsm_demo
+# Runs on Linux VM connected to RealSense camera
+# Starts TCP server listening on 0.0.0.0:8888
+# Processes camera data and runs FSM
+```
+
+#### On Mac (Control Client)
+```bash
+python -m src.bluetooth.motion_client
+# Runs on Mac laptop for remote control
+# Connects to VM via TCP (enter VM IP address)
+# Sends control commands: fwd, back, us_fwd, us_back, estop
+```
+
+**Why This Architecture:**
+- RealSense USB drivers work best on Linux
+- Mac laptop provides convenient control interface
+- TCP allows control over local network
+- Same machine could run both, but VM setup is typical in labs
+
+### BLE Device Discovery
+
+```bash
+# Scan for all BLE devices
+python -m src.bluetooth.utils.ble_scanner
+
+# Find Nordic UART Service devices
+python -m src.bluetooth.utils.ble_nus_finder
+
+# Interactive chat with ESP32
+python -m src.bluetooth.utils.ble_uart_chat
+```
+
+---
+
+## 🔬 Technical Specifications
+
+### Hardware Requirements
+
+- **Camera**: Intel RealSense D435
+- **Interface**: USB 3.0 (blue port recommended)
+- **Python**: 3.8 or higher
+- **OS**: Linux (Ubuntu 20.04+), macOS, Windows 10+
+- **Optional**: Arduino/ESP32 for hardware control
+
+### Software Stack
+
+- **pyrealsense2**: Intel RealSense SDK Python bindings
+- **OpenCV**: Computer vision and image processing
+- **NumPy**: Numerical computing
+- **Bleak**: Bluetooth Low Energy communication
+- **SciPy**: Scientific computing for FSM
+
+### Camera Configuration
+
+- **Resolution**: 640x480 to 1280x720
+- **Frame Rate**: 15-90 FPS (30 FPS default)
+- **Depth Range**: 0.3m to 3m (optimal: 0.5m-1.5m)
+- **Depth Accuracy**: ±2-4mm at 1m
+
+### Measurement Accuracy
+
+| Distance | Depth Error | Length Measurement Error |
+|----------|-------------|--------------------------|
+| 0.5m | ±1-2mm | ±2-3mm |
+| 1.0m | ±2-4mm | ±4-6mm |
+| 1.5m | ±4-8mm | ±8-12mm |
+
+### ⚠️ Hardware Limitations
+
+**Important:** The RealSense D435 has inherent limitations that may affect certain applications:
+
+#### 1. Resolution vs Frame Rate Trade-off
+- **Full HD (1920x1080)**: ~6-8 FPS (extremely limited)
+- **HD (1280x720)**: ~15-30 FPS
+- **VGA (640x480)**: ~30 FPS (typical working resolution)
+- **High Frame Rate (60-90 FPS)**: Only at very low resolutions (424x240 or lower)
+- **Cannot achieve both** high resolution and high frame rate simultaneously
+- **Reality**: The trade-off is quite severe - usable detail OR reasonable frame rate, not both
+- Impact: For real-time applications requiring both detail and speed, significant compromises are necessary
+
+*Note: Frame rates are approximate based on camera specifications. Actual performance may vary with configuration and processing load.*
+
+#### 2. Depth Sensing Precision
+- **Best case accuracy**: ±1mm at 0.5m distance under ideal conditions
+- **Practical accuracy**: ±2-5mm due to environmental factors
+- **Minimum measurable thickness**: ~5-10mm reliably
+- **Fine detail limitation**: Cannot accurately measure very thin objects (<3-5mm)
+
+#### 3. Project-Specific Limitations
+- **Thin rod measurement**: The rod in our demo was not thick enough for reliable depth-based detection
+- **Workaround required**: Had to use hybrid approach (geometric calculations + depth confirmation)
+- **Surface texture**: Smooth, reflective surfaces reduce depth quality
+- **Ambient light**: IR-based depth sensing affected by bright sunlight
+
+#### 4. When NOT to Use This Camera
+- ❌ Measuring objects <5mm thick
+- ❌ High-speed motion tracking (>30 FPS with detail)
+- ❌ Outdoor applications in direct sunlight
+- ❌ Reflective or transparent surfaces
+- ❌ Sub-millimeter precision requirements
+- ❌ Distances >3m or <0.3m
+
+#### 5. Recommended Alternatives
+- **For thin objects (<5mm)**: Use 2D computer vision with calibrated camera
+- **For high FPS**: Use dedicated 2D camera (can achieve 120+ FPS)
+- **For sub-mm precision**: Use laser scanners or structured light systems
+- **For long range (>3m)**: Use LiDAR or time-of-flight cameras
+
+---
+
+## 📚 Documentation
+
+### Getting Started
+- 📖 [Quick Start Guide](docs/QUICKSTART.md) - Get running in 5 minutes
+- 📋 [Documentation Index](docs/INDEX.md) - Complete documentation hub
+
+### System Guides
+- 📹 [Camera Measurement Guide](docs/camera/CAMERA_GUIDE.md) - RealSense D435 usage
+- 🔵 [Bluetooth System Guide](docs/bluetooth/BT_INDEX.md) - BT/BLE control system
+- 🔧 [Hardware Integration Guide](docs/bluetooth/BT_HARDWARE_GUIDE.md) - Arduino/ESP32
+
+### Advanced Topics
+- 🎯 [FSM Demo Guide](docs/camera/FSM_DEMO_GUIDE.md) - FSM-based measurement
+- 📡 [BLE Protocol](docs/bluetooth/BLE_PROTOCOL.md) - Communication protocol
+- 🔌 [Hardware Quick Reference](docs/bluetooth/HARDWARE_QUICKREF.md) - Pinouts and config
+
+---
+
+## 🛠️ Development
+
+### Adding New Features
+
+1. **Camera Tool**: Add to `src/camera/`
+2. **Bluetooth Module**: Add to `src/bluetooth/core/` or `utils/`
+3. **Hardware Bridge**: Add to `hardware/`
+4. **Documentation**: Update relevant docs in `docs/`
+
+### Testing
+
+```bash
+# Test BT connection
+python -m tests.test_bt_connection
+
+# Run camera tool (interactive test)
+python -m src.camera.measure_distance
+```
+
+### Code Style
+
+- Follow PEP 8 guidelines
+- Add docstrings to all modules, classes, and functions
+- Use type hints where applicable
+- Keep modules focused and reusable
+
+---
+
+## 🐛 Troubleshooting
+
+### Camera Issues
+
+**Camera not detected:**
+```bash
+# Check USB connection
+lsusb | grep Intel
+
+# Add user to plugdev group (Linux)
+sudo usermod -a -G plugdev $USER
+# Log out and back in
+```
+
+**Poor depth quality:**
+- Check lighting (avoid direct sunlight)
+- Clean camera lenses
+- Ensure object has texture (not reflective)
+
+### Bluetooth Issues
+
+**Connection failed:**
+- Check firewall settings
+- Verify VM IP address is correct
+- Ensure both machines on same network
+
+**BLE device not found:**
+- Verify device is powered on and advertising
+- Check BLE is enabled on your system
+- Try `python -m src.bluetooth.utils.ble_scanner`
+
+### Import Errors
+
+```bash
+# Ensure virtual environment is activated
+source rsenv/bin/activate
+
+# Reinstall dependencies
+pip install -r requirements.txt
+```
+
+📖 **Full troubleshooting:** [Documentation Index](docs/INDEX.md#troubleshooting)
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Please:
+1. Fork the repository
+2. Create a feature branch
+3. Add tests and documentation
+4. Submit a pull request
+
+---
+
+## 📄 License
 
 Apache 2.0 License - See LICENSE file in root directory.
+
+```
 Copyright(c) 2024 Intel Corporation. All Rights Reserved.
+```
 
-## Notes
+---
 
-- All scripts are designed to work in real-time
-- The code is modular and reusable - classes can be imported and extended
-- HSV color thresholds may need adjustment based on lighting conditions
-- For best results, ensure good lighting and clear contrast between object and background
+## 📞 Support
 
+- 📖 [Documentation](docs/INDEX.md)
+- 🐛 [Report Issues](../../issues)
+- 💬 [Discussions](../../discussions)
+
+---
+
+## 🙏 Acknowledgments
+
+- Intel RealSense SDK Team
+- OpenCV Community
+- Bleak BLE Library
+- EE149 Course Staff and Students
+
+---
+
+<div align="center">
+
+**Made with ❤️ for EE149**
+
+[⬆ Back to Top](#ee149-project---realsense-d435--bluetooth-control-system)
+
+</div>

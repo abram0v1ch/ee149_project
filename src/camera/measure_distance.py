@@ -1,10 +1,29 @@
 #!/usr/bin/env python3
-"""
+"""Real-time Depth Viewer
+
+This module provides real-time depth visualization and distance measurement using
+the Intel RealSense D435 camera. It displays both color and depth images with
+interactive distance measurement capabilities.
+
+Features:
+    - Real-time color and depth image display
+    - Center point distance measurement
+    - Interactive point-and-click distance measurement
+    - Depth statistics (min, max, average)
+    - Screenshot capture functionality
+    - Colormap visualization for depth data
+
+Usage:
+    python -m src.camera.measure_distance
+
+Controls:
+    'q' - Quit the application
+    's' - Save screenshot
+    Click on depth image - Measure distance at clicked point
+
+Author: EE149 Project
 License: Apache 2.0. See LICENSE file in root directory.
 Copyright(c) 2024 Intel Corporation. All Rights Reserved.
-
-Real-time Depth Viewer
-Displays color and depth images with distance measurements in real-time.
 """
 
 import pyrealsense2 as rs

@@ -7,11 +7,8 @@ Send FSM control signals to VM.
 import sys
 import os
 
-# Add core to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'core'))
-
-from core.bt_client import BTClient
-from core.fsm_signals import FSMSignal, print_signal
+from .core.bt_client import BTClient
+from .core.fsm_signals import FSMSignal, print_signal
 
 
 def print_commands():
