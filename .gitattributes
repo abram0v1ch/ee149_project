@@ -1,2 +1,14 @@
+# Git Large File Storage (LFS) configuration
+# Use LFS for large media files to avoid push issues
+# Video files
 *.mp4 filter=lfs diff=lfs merge=lfs -text
+*.mov filter=lfs diff=lfs merge=lfs -text
+*.avi filter=lfs diff=lfs merge=lfs -text
+# Large image files (>1MB)
 *.png filter=lfs diff=lfs merge=lfs -text
+*.jpg filter=lfs diff=lfs merge=lfs -text
+*.jpeg filter=lfs diff=lfs merge=lfs -text
+# Note: If Git LFS is not installed, you can:
+# 1. Install: brew install git-lfs (Mac) or apt-get install git-lfs (Linux)
+# 2. Initialize: git lfs install
+# 3. Then commit and push normally
