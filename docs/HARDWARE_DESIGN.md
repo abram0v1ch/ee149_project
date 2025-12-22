@@ -4,8 +4,17 @@
 
 This document describes the mechanical design of the linear motion system used in the EE149 project for automated rod length measurement.
 
-![Mechanical Design](assets/mech.png)
+## 📸 Mechanical System
+
+![Mechanical Design](../assets/mech.png)
 *Figure 1: Linear motion system with 3D-printed frame, NEMA 17 stepper motors, lead screw, and carriage assembly*
+
+The system features a custom-built linear actuator with:
+- White 3D-printed frame and base
+- Two NEMA 17 stepper motors (left and right)
+- Metallic lead screw for linear motion
+- Carriage assembly with sensor wiring
+- Integrated wiring and breadboard connections
 
 ## 🏗️ System Components
 
@@ -133,13 +142,18 @@ This linear motion system is designed to:
 ⚠️ **Speed Limitations:** Stepper motors have maximum speed  
 ⚠️ **Wear:** Plastic components may wear over time  
 
-## 🎬 Demonstration
+## 🎬 Demonstration Video
 
 See the system in action:
-- **Video:** [`length_fsm_demo.mp4`](../assets/length_fsm_demo.mp4) (first attempt)
-- Shows the linear motion system operating with FSM control
-- Demonstrates rod movement and length measurement
-- Located in `assets/` directory
+
+<video width="800" controls>
+  <source src="../assets/length_fsm_demo.mp4" type="video/mp4">
+  Your browser does not support the video tag. [Download video](../assets/length_fsm_demo.mp4)
+</video>
+
+*Video: First attempt demonstration of the linear motion system operating with FSM control. Shows rod movement and automated length measurement.*
+
+**Direct link:** [`length_fsm_demo.mp4`](../assets/length_fsm_demo.mp4)
 
 ## 📸 Visual References
 

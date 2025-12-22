@@ -1,5 +1,7 @@
 # EE149 Project - Complete Overview
 
+> **Project Status:** Archived - This project is no longer actively maintained. All documentation and code remain available for reference and educational purposes.
+
 ## 📊 Project Statistics
 
 | Category | Count | Details |

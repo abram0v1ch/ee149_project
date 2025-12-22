@@ -2,6 +2,8 @@
 
 ## ✅ Complete Project Refactoring - Version 2.0
 
+> **Project Status:** Archived - This project is no longer actively maintained. The refactoring and documentation work is complete and preserved for reference.
+
 ### 🎯 What Was Accomplished
 
 This document summarizes the complete refactoring of the EE149 project, including comprehensive documentation of hardware limitations.

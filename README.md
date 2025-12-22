@@ -5,11 +5,13 @@
 ![Python](https://img.shields.io/badge/Python-3.8%2B-blue)
 ![License](https://img.shields.io/badge/License-Apache%202.0-green)
 ![RealSense](https://img.shields.io/badge/Intel-RealSense%20D435-00C7FD)
-![Status](https://img.shields.io/badge/Status-Active-success)
+![Status](https://img.shields.io/badge/Status-Archived-lightgrey)
 
 **Advanced depth camera measurement and Bluetooth-controlled motion system**
 
 [Quick Start](docs/QUICKSTART.md) • [Documentation](docs/INDEX.md) • [Examples](examples/) • [Hardware Guide](docs/bluetooth/BT_HARDWARE_GUIDE.md)
+
+> **Note:** This project is archived and no longer actively maintained. The code and documentation remain available for reference and educational purposes.
 
 </div>
 
@@ -18,6 +20,8 @@
 ## 📋 Overview
 
 This project combines **Intel RealSense D435** depth camera measurement capabilities with a **Bluetooth/BLE controlled FSM** for automated motion control. Designed for precision measurement, quality control, and automated manufacturing workflows.
+
+> **Project Status:** This project is **archived** and no longer actively maintained. All code, documentation, and resources remain available for reference, educational purposes, and as a foundation for similar projects.
 
 ### Key Features
 
@@ -332,9 +336,26 @@ python -m src.bluetooth.utils.ble_uart_chat
 - 🔌 [Hardware Quick Reference](docs/bluetooth/HARDWARE_QUICKREF.md) - Pinouts and config
 
 ### Demonstrations
-- 🎬 **Video:** [`length_fsm_demo.mp4`](assets/length_fsm_demo.mp4) - First attempt demonstration of FSM-controlled measurement
-- 🏗️ **Hardware Photo:** [`mech.png`](assets/mech.png) - Linear motion system mechanical design
-- 🎯 **FSM Diagram:** [`cv_fsm.png`](assets/cv_fsm.png) - Computer Vision state machine diagram
+
+#### Hardware Design
+![Linear Motion System](assets/mech.png)
+*3D-printed linear motion system with NEMA 17 stepper motors, lead screw, and carriage assembly*
+
+#### FSM State Machine
+![CV FSM State Diagram](assets/cv_fsm.png)
+*Computer Vision Finite State Machine - Complete state diagram with all transitions*
+
+#### Demo Video
+<video width="800" controls>
+  <source src="assets/length_fsm_demo.mp4" type="video/mp4">
+  Your browser does not support the video tag. [Download video](assets/length_fsm_demo.mp4)
+</video>
+*First attempt demonstration of FSM-controlled rod length measurement*
+
+**Direct links:**
+- [Demo Video](assets/length_fsm_demo.mp4)
+- [Hardware Photo](assets/mech.png)
+- [FSM Diagram](assets/cv_fsm.png)
 
 ---
 
@@ -433,9 +454,12 @@ Copyright(c) 2024 Intel Corporation. All Rights Reserved.
 
 ## 📞 Support
 
+> **Note:** This project is archived and no longer actively maintained. Support requests may not be addressed.
+
 - 📖 [Documentation](docs/INDEX.md)
-- 🐛 [Report Issues](../../issues)
-- 💬 [Discussions](../../discussions)
+- 📋 [Project Status](PROJECT_STATUS.md) - Archive information
+- 🐛 [Report Issues](../../issues) - May not be actively monitored
+- 💬 [Discussions](../../discussions) - May not be actively monitored
 
 ---
 

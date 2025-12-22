@@ -6,10 +6,29 @@ The `fsm_length_demo.py` script implements a Finite State Machine (FSM) for prog
 
 ## 📹 Demonstration
 
-See the FSM length demo in action:
-- **Video:** [`assets/length_fsm_demo.mp4`](../../assets/length_fsm_demo.mp4) - First attempt demonstration
-- **Hardware:** [`assets/mech.png`](../../assets/mech.png) - Linear motion system
-- **FSM Diagram:** [`assets/cv_fsm.png`](../../assets/cv_fsm.png) - State machine design
+### Hardware System
+
+![Linear Motion System](../../assets/mech.png)
+*Hardware: 3D-printed linear motion system with NEMA 17 stepper motors*
+
+### FSM State Diagram
+
+![CV FSM State Diagram](../../assets/cv_fsm.png)
+*FSM Design: Computer Vision state machine controlling the measurement cycle*
+
+### Demo Video
+
+<video width="800" controls>
+  <source src="../../assets/length_fsm_demo.mp4" type="video/mp4">
+  Your browser does not support the video tag. [Download video](../../assets/length_fsm_demo.mp4)
+</video>
+
+*Video: First attempt demonstration of the FSM length measurement system in operation*
+
+**Direct links:**
+- [Demo Video](../../assets/length_fsm_demo.mp4)
+- [Hardware Photo](../../assets/mech.png)
+- [FSM Diagram](../../assets/cv_fsm.png)
 
 ## FSM States
 

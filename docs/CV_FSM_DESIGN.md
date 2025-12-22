@@ -6,10 +6,18 @@ This document describes the Computer Vision Finite State Machine (CV FSM) that c
 
 ## 🎯 State Machine Diagram
 
-![CV FSM State Diagram](assets/cv_fsm.png)
+![CV FSM State Diagram](../assets/cv_fsm.png)
 *Figure 1: Computer Vision Finite State Machine - Complete state diagram showing all states and transitions*
 
 The CV FSM manages the complete measurement cycle from initialization through winding, measurement, error handling, success, and return.
+
+### Diagram Details
+
+The state diagram shows:
+- **Inputs:** IDLE, WINDING, RETURN, ERROR (pure inputs)
+- **Output:** CV (pure output signal)
+- **States:** Initialize → Idle → Winding → (Error/Success) → Return → Idle
+- **Error Condition:** "The chosen length is too long"
 
 ## 📊 State Definitions
 
@@ -266,14 +274,18 @@ CV FSM (High-level) → Motion FSM (Low-level)
    ```
    System resets, ready for corrected measurement
 
-## 📹 Demonstration
+## 📹 Demonstration Video
 
 See the CV FSM in action:
-- **Video:** [`length_fsm_demo.mp4`](../assets/length_fsm_demo.mp4) (first attempt)
-- Shows the complete state machine cycle
-- Demonstrates WINDING → Success → Return → Idle flow
-- Includes error handling demonstration
-- Located in `assets/` directory
+
+<video width="800" controls>
+  <source src="../assets/length_fsm_demo.mp4" type="video/mp4">
+  Your browser does not support the video tag. [Download video](../assets/length_fsm_demo.mp4)
+</video>
+
+*Video: First attempt demonstration showing the complete CV FSM state machine cycle. Demonstrates WINDING → Success → Return → Idle flow, including error handling.*
+
+**Direct link:** [`length_fsm_demo.mp4`](../assets/length_fsm_demo.mp4)
 
 ## 🔧 Implementation Details
 
