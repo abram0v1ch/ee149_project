@@ -15,6 +15,14 @@ Complete documentation for the RealSense D435 Depth Camera and Bluetooth Control
 - [Performance Specifications](camera/PERFORMANCE_SPECS.md) - Actual vs advertised performance
 - [FSM Demo Guide](camera/FSM_DEMO_GUIDE.md) - Length measurement with FSM
 
+### System Design
+- [Hardware Design](HARDWARE_DESIGN.md) - Linear motion system mechanical design 🏗️
+  - 📸 [Hardware Photo](assets/mech.png) - Physical system
+- [CV FSM Design](CV_FSM_DESIGN.md) - Computer Vision state machine design 🎯
+  - 📸 [FSM Diagram](assets/cv_fsm.png) - State machine visualization
+- [System Architecture](ARCHITECTURE.md) - VM/Mac TCP bridge explained
+- 🎬 [Demo Video](assets/length_fsm_demo.mp4) - FSM-controlled measurement demonstration
+
 ### Bluetooth Control System
 - [Bluetooth Overview](bluetooth/BT_INDEX.md) - Complete BT system documentation
 - [BT Quick Start](bluetooth/QUICKSTART.md) - Setup and basic usage

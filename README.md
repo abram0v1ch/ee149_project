@@ -316,6 +316,11 @@ python -m src.bluetooth.utils.ble_uart_chat
 - 📖 [Quick Start Guide](docs/QUICKSTART.md) - Get running in 5 minutes
 - 📋 [Documentation Index](docs/INDEX.md) - Complete documentation hub
 
+### System Design
+- 🏗️ [Hardware Design](docs/HARDWARE_DESIGN.md) - Linear motion system mechanical design
+- 🎯 [CV FSM Design](docs/CV_FSM_DESIGN.md) - Computer Vision state machine design
+- 🏗️ [System Architecture](docs/ARCHITECTURE.md) - VM/Mac TCP bridge architecture
+
 ### System Guides
 - 📹 [Camera Measurement Guide](docs/camera/CAMERA_GUIDE.md) - RealSense D435 usage
 - 🔵 [Bluetooth System Guide](docs/bluetooth/BT_INDEX.md) - BT/BLE control system
@@ -325,6 +330,11 @@ python -m src.bluetooth.utils.ble_uart_chat
 - 🎯 [FSM Demo Guide](docs/camera/FSM_DEMO_GUIDE.md) - FSM-based measurement
 - 📡 [BLE Protocol](docs/bluetooth/BLE_PROTOCOL.md) - Communication protocol
 - 🔌 [Hardware Quick Reference](docs/bluetooth/HARDWARE_QUICKREF.md) - Pinouts and config
+
+### Demonstrations
+- 🎬 **Video:** [`length_fsm_demo.mp4`](assets/length_fsm_demo.mp4) - First attempt demonstration of FSM-controlled measurement
+- 🏗️ **Hardware Photo:** [`mech.png`](assets/mech.png) - Linear motion system mechanical design
+- 🎯 **FSM Diagram:** [`cv_fsm.png`](assets/cv_fsm.png) - Computer Vision state machine diagram
 
 ---
 

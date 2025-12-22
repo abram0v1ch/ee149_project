@@ -157,6 +157,11 @@ logs/
 # RealSense specific
 *.bag
 
+# Video files (keep demo videos)
+# *.mp4
+# *.mov
+# *.avi
+
 # Arduino build files
 *.hex
 *.elf

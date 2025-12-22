@@ -51,6 +51,8 @@ python -m src.camera.fsm_length_demo
 
 Automated measurement with threshold detection.
 
+**See it in action:** Watch [`assets/length_fsm_demo.mp4`](../assets/length_fsm_demo.mp4) to see the FSM-controlled measurement system.
+
 ## 🔵 Bluetooth Control System
 
 ### Quick Test (No Camera)

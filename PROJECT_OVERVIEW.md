@@ -115,8 +115,11 @@ ee149_project/                              Root directory
 │       ├── 📄 CAMERA_GUIDE.md              Comprehensive camera guide
 │       └── 📄 FSM_DEMO_GUIDE.md            FSM demo guide
 │
-└── 📂 assets/                              Assets and resources
-    └── 📄 sample_screenshot.png            Sample screenshot
+└── 📂 assets/                              🖼️  Resources & Media
+    ├── 📄 sample_screenshot.png            Sample screenshot
+    ├── 📄 mech.png                         Mechanical design photo (linear motion system)
+    ├── 📄 cv_fsm.png                       CV FSM state diagram
+    └── 📄 length_fsm_demo.mp4             FSM demonstration video (first attempt)
 ```
 
 ## 🔧 Technology Stack

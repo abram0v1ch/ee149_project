@@ -4,6 +4,13 @@
 
 The `fsm_length_demo.py` script implements a Finite State Machine (FSM) for progressive object length measurement. It automatically measures an object as it increases in length, triggers at 28cm, and waits for the object to return to its initial position before repeating the cycle.
 
+## 📹 Demonstration
+
+See the FSM length demo in action:
+- **Video:** [`assets/length_fsm_demo.mp4`](../../assets/length_fsm_demo.mp4) - First attempt demonstration
+- **Hardware:** [`assets/mech.png`](../../assets/mech.png) - Linear motion system
+- **FSM Diagram:** [`assets/cv_fsm.png`](../../assets/cv_fsm.png) - State machine design
+
 ## FSM States
 
 ```
